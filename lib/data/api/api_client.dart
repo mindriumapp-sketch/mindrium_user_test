@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../storage/token_storage.dart';
@@ -7,11 +5,11 @@ import 'api_error_messages.dart';
 
 /// Release HTTP 허용 호스트 (SI-01). [API_BASE_URL] define 과 맞출 것.
 const String _allowedCleartextApiHost = '115.145.134.180';
-const int _allowedCleartextApiPort = 8070;
+const int _allowedCleartextApiPort = 8072;
 
 const String _envBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: '',
+  defaultValue: 'http://115.145.134.180:8072',
 );
 
 class ApiClient {
@@ -23,23 +21,7 @@ class ApiClient {
     if (override != null && override.isNotEmpty) {
       return _enforceTransportPolicy(override);
     }
-    if (_envBaseUrl.isNotEmpty) {
-      return _enforceTransportPolicy(_envBaseUrl);
-    }
-    if (kIsWeb) {
-      return 'https://mindrium-backend.onrender.com';
-    }
-    if (kDebugMode) {
-      if (Platform.isAndroid) {
-        // return 'http://10.0.2.2:8080';
-        return 'http://115.145.134.180:8070';
-      }
-      return 'http://115.145.134.180:8070';
-    }
-    throw StateError(
-      'API_BASE_URL must be set via --dart-define=API_BASE_URL=... '
-      '(or --dart-define-from-file=dart_defines/api.local.json).',
-    );
+    return _enforceTransportPolicy(_envBaseUrl);
   }
 
   static String _enforceTransportPolicy(String url) {

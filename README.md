@@ -1,4 +1,6 @@
-# Mindrium
+# Mindrium 2027 챗봇 Demo
+
+이 프로젝트는 **2027 챗봇 Demo용**입니다. 상담 챗봇 시연과 테스트를 위해 기본 API 주소를 `http://115.145.134.180:8072`로 설정했습니다.
 
 > 불안을 이해하고, 기록하고, 완화하는 8주형 CBT 기반 모바일 앱
 
@@ -112,7 +114,7 @@ Mindrium은 불안과 걱정을 다루는 사용자가 자신의 패턴을 관�
 - 스크린타임: `screen_time`
 - 상담: `counseling_respond`(주 경로 응답, 분석 요청 분류), `counseling_realize`(대체 경로 문장 표현), `counseling_sessions`(세션 요약), `counseling_patterns`(기록 패턴 집계)
 
-Flutter 앱의 API 기본 주소는 `lib/data/api/api_client.dart`에서 결정됩니다. `API_BASE_URL` dart define이 있으면 그 값을 우선 사용하고, 없으면 Android/iOS 디버그 빌드에서 `http://115.145.134.180:8070`을 사용합니다. 릴리즈 빌드에서는 `API_BASE_URL`을 명시해야 합니다.
+Flutter 앱의 API 기본 주소는 `lib/data/api/api_client.dart`에서 결정됩니다. 디버그와 릴리즈 빌드 모두 기본으로 `http://115.145.134.180:8072`를 사용합니다. `API_BASE_URL` dart define을 지정하면 그 값을 우선 사용합니다. 로컬 백엔드를 테스트할 때는 `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8090`으로 실행합니다.
 
 ## 프로젝트 구조
 
