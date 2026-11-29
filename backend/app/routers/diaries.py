@@ -633,6 +633,7 @@ async def _sync_treatment_progress_daily_diary(
 ) -> None:
     progress_collection = db[TREATMENT_PROGRESS_COLLECTION]
     progress = await _find_effective_progress(
+        db=db,
         collection=progress_collection,
         user_id=user_id,
         projection={

@@ -75,6 +75,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const String _alarmCardDisabledDescription = _week2LockedMessage;
   static const Color _alarmCardBaseColor = Color(0xFFFCF8E2);
 
+  Timer? _weekBoundaryTimer;
+  DateTime? _scheduledWeekBoundary;
+
+  void _scheduleWeekBoundaryRefresh(DateTime? boundary) {
+    if (boundary == _scheduledWeekBoundary) return;
+    _weekBoundaryTimer?.cancel();
+    _scheduledWeekBoundary = boundary;
+    if (boundary == null || !boundary.isAfter(DateTime.now())) return;
+    _weekBoundaryTimer = Timer(boundary.difference(DateTime.now()), () async {
+      if (!mounted) return;
+      await _refreshProgressForWidgetSync();
+      if (mounted) await context.read<TodayTaskProvider>().refresh();
+    });
+  }
+
   int _selectedIndex = 0;
   final TokenStorage _tokens = TokenStorage();
   late final ApiClient _apiClient = ApiClient(tokens: _tokens);
@@ -348,6 +363,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _widgetLaunchSubscription?.cancel();
+    _weekBoundaryTimer?.cancel();
     super.dispose();
   }
 
@@ -563,6 +579,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    _scheduleWeekBoundaryRefresh(
+      context.watch<UserProvider>().currentWeekEndsAt,
+    );
     return Scaffold(
       extendBody: true,
       body: Stack(
@@ -849,8 +868,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 16),
         _buildValueGoalCard(),
         const SizedBox(height: 8),
-        _buildTaskSection(user: user, todayTask: todayTask),
-        const SizedBox(height: 8),
+        if (user.currentWeek >= 2) ...[
+          _buildTaskSection(user: user, todayTask: todayTask),
+          const SizedBox(height: 8),
+        ],
         _buildTrainingSection(
           canUseAlarmSettings: _hasCompletedWeek2MainProgram(user),
         ),

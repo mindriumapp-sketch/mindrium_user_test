@@ -47,6 +47,7 @@ class TodayTaskProvider extends ChangeNotifier {
   bool get relaxationLearningToday => _relaxationEntryModeToday == 'learning';
   int? _relaxationWeekNoToday;
   int? get relaxationWeekNoToday => _relaxationWeekNoToday;
+  bool get dailyTasksAvailable => (_relaxationWeekNoToday ?? 1) >= 2;
 
   bool _treatmentReviewFlow = false;
   int? _treatmentReviewWeekNo;
@@ -313,6 +314,7 @@ class TodayTaskProvider extends ChangeNotifier {
   Future<void> _syncTodayTaskReminderState() {
     return AlarmNotificationService.instance.syncTodayTaskInactivityReminder(
       todayDate: _date,
+      tasksAvailable: dailyTasksAvailable,
       diaryDone: _diaryDone,
       relaxationDone: _relaxationDone,
     );

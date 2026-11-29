@@ -648,14 +648,14 @@ class TreatmentDesign extends StatelessWidget {
     required String cbtLabel,
     required String relaxLabel,
   }) {
-    final isTomorrowUnlockCase = user.requirementsMet;
+    final isWaitingForWeekBoundary = user.requirementsMet;
     return showDialog(
       context: context,
       barrierDismissible: true,
       builder:
           (_) => _LockedWeekReasonDialog(
             user: user,
-            isTomorrowUnlockCase: isTomorrowUnlockCase,
+            isWaitingForWeekBoundary: isWaitingForWeekBoundary,
             cbtLabel: cbtLabel,
             relaxLabel: relaxLabel,
           ),
@@ -665,13 +665,13 @@ class TreatmentDesign extends StatelessWidget {
 
 class _LockedWeekReasonDialog extends StatelessWidget {
   final UserProvider user;
-  final bool isTomorrowUnlockCase;
+  final bool isWaitingForWeekBoundary;
   final String cbtLabel;
   final String relaxLabel;
 
   const _LockedWeekReasonDialog({
     required this.user,
-    required this.isTomorrowUnlockCase,
+    required this.isWaitingForWeekBoundary,
     required this.cbtLabel,
     required this.relaxLabel,
   });
@@ -682,24 +682,43 @@ class _LockedWeekReasonDialog extends StatelessWidget {
     final items = <_RequirementItem>[
       _RequirementItem(label: cbtLabel, done: user.mainCbtCompleted),
       _RequirementItem(label: relaxLabel, done: user.mainRelaxCompleted),
-      _RequirementItem(
-        label: '오늘의 일기 3회',
-        done: user.dailyDiaryCount >= 3,
-        detail: '총 ${user.dailyDiaryCount}회',
-      ),
-      _RequirementItem(
-        label: '오늘의 이완 3회',
-        done: user.dailyRelaxCount >= 3,
-        detail: '총 ${user.dailyRelaxCount}회',
-      ),
+      if (user.currentWeek >= 2)
+        _RequirementItem(
+          label: '오늘의 일기 3회',
+          done: user.dailyDiaryCount >= 3,
+          detail: '총 ${user.dailyDiaryCount}회',
+        ),
+      if (user.currentWeek >= 2)
+        _RequirementItem(
+          label: '오늘의 이완 3회',
+          done: user.dailyRelaxCount >= 3,
+          detail: '총 ${user.dailyRelaxCount}회',
+        ),
     ];
 
+    final boundary = user.currentWeekEndsAt;
+    final boundaryKst = boundary?.toUtc().add(const Duration(hours: 9));
+    final hasReachedBoundary =
+        boundary != null && !DateTime.now().isBefore(boundary);
+    final boundaryLabel =
+        boundaryKst == null
+            ? '현재 주차 시작일에서 7일 뒤 00:00(KST)'
+            : '${boundaryKst.year}년 ${boundaryKst.month}월 ${boundaryKst.day}일 00:00(KST)';
+    items.add(
+      _RequirementItem(
+        label: '주차 시작일에서 7일 경과',
+        done: hasReachedBoundary,
+        detail: boundaryLabel,
+      ),
+    );
     final title =
-        isTomorrowUnlockCase ? '다음 주차는 내일부터 열려요' : '아직 다음으로 넘어갈 수 없어요';
+        isWaitingForWeekBoundary
+            ? '다음 주차가 열릴 때까지 기다려 주세요'
+            : '아직 다음으로 넘어갈 수 없어요';
     final subtitle =
-        isTomorrowUnlockCase
-            ? '이번 주차 조건을 모두 완료했어요.\n다음 주차는 내일부터 시작할 수 있어요.'
-            : '아래 조건을 모두 완료해야 다음 주차로 넘어갈 수 있어요.';
+        isWaitingForWeekBoundary
+            ? '이번 주차 활동을 모두 완료했어요.\n$boundaryLabel부터 다음 주차를 시작할 수 있어요.'
+            : '아래 활동을 완료하고 주차 시작일에서 7일이 지난 00:00(KST)가 되어야 다음 주차가 열려요.';
 
     return Dialog(
       backgroundColor: Colors.transparent,

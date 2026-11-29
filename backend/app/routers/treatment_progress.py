@@ -7,7 +7,7 @@ from core.today_task_draft_progress import (
     TODAY_TASK_ROUTE,
     completed_draft_progress_filter,
 )
-from core.utils import ensure_utc, parse_datetime_value
+from core.utils import ensure_utc, kst_midnight, parse_datetime_value
 from core.security import get_current_user_id
 from db.mongo import get_db
 from pymongo import ReturnDocument
@@ -18,13 +18,27 @@ router = APIRouter(prefix="/treatment-progress", tags=["treatment_progress"])
 TREATMENT_PROGRESS_COLLECTION = "treatment_progress"
 
 
+def _week_boundary(started_at: datetime) -> datetime:
+    """주차 시작일에서 7일 뒤 KST 자정을 UTC로 반환한다."""
+    return (kst_midnight(started_at) + timedelta(days=7)).astimezone(timezone.utc)
+
+
+def _requirements_satisfied(progress: Dict[str, Any]) -> bool:
+    if not progress.get("main_completed", False):
+        return False
+    return int(progress["week_number"]) == 1 or (
+        int(progress.get("daily_relax_count") or 0) >= 3
+        and int(progress.get("daily_diary_count") or 0) >= 3
+    )
+
+
 def _serialize_progress(doc: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "progress_id": doc.get("progress_id"),
         "user_id": doc.get("user_id"),
         "week_number": doc.get("week_number"),
         "started_at": parse_datetime_value(doc.get("started_at")),
-        "ends_at": parse_datetime_value(doc.get("ends_at")),
+        "ends_at": _week_boundary(parse_datetime_value(doc["started_at"])),
         "edu_session_id": doc.get("edu_session_id"),
         "relaxation_task_id": doc.get("relaxation_task_id"),
         "main_completed": bool(doc.get("main_completed", False)),
@@ -55,7 +69,7 @@ async def ensure_week1_progress(
             "user_id": user_id,
             "week_number": 1,
             "started_at": now_utc,
-            "ends_at": now_utc + timedelta(days=7),
+            "ends_at": _week_boundary(now_utc),
             "edu_session_id": None,
             "relaxation_task_id": None,
             "main_completed": False,
@@ -116,11 +130,13 @@ async def _find_latest_completed_progress(
 
 async def _find_effective_progress(
     *,
+    db,
     collection,
     user_id: str,
     week_number: int | None = None,
     projection: Dict[str, Any] | None = None,
 ) -> Dict[str, Any] | None:
+    await _reconcile_progress(db=db, collection=collection, user_id=user_id)
     progress = await _find_active_progress(
         collection=collection,
         user_id=user_id,
@@ -145,21 +161,18 @@ async def _refresh_requirements_met(
     progress_doc: Dict[str, Any],
     synced_at: datetime,
 ) -> Dict[str, Any]:
-    if progress_doc.get("completed_at") is not None:
+    completed_at = parse_datetime_value(progress_doc.get("completed_at"))
+    if completed_at is None and not _requirements_satisfied(progress_doc):
         return progress_doc
 
-    main_completed = bool(progress_doc.get("main_completed", False))
-    daily_relax_count = int(progress_doc.get("daily_relax_count") or 0)
-    daily_diary_count = int(progress_doc.get("daily_diary_count") or 0)
-    requirements_met = (
-        main_completed
-        and daily_relax_count >= 3
-        and daily_diary_count >= 3
-    )
-    if not requirements_met:
+    started_at = parse_datetime_value(progress_doc.get("started_at"))
+    if started_at is None:
         return progress_doc
-
-    synced_utc = ensure_utc(synced_at) or synced_at
+    now_utc = datetime.now(timezone.utc)
+    if started_at > now_utc:
+        return progress_doc
+    completed_at = completed_at or ensure_utc(synced_at) or now_utc
+    boundary = _week_boundary(started_at)
     updated_doc = await collection.find_one_and_update(
         {
             "user_id": progress_doc["user_id"],
@@ -168,55 +181,100 @@ async def _refresh_requirements_met(
         {
             "$set": {
                 "requirements_met": True,
-                "completed_at": synced_utc,
-                "updated_at": datetime.now(timezone.utc),
+                "completed_at": completed_at,
+                "ends_at": boundary,
+                "updated_at": now_utc,
             }
         },
         return_document=ReturnDocument.AFTER,
     )
-    if updated_doc is not None:
-        current_week = int(updated_doc["week_number"])
-        await db["users"].update_one(
-            {"user_id": updated_doc["user_id"]},
-            {
-                "$set": {
-                    "last_completed_week": current_week,
-                    "last_completed_at": synced_utc,
-                    "updated_at": datetime.now(timezone.utc),
-                }
-            },
-        )
-        if current_week < 8:
-            next_week = current_week + 1
-            next_exists = await collection.find_one(
-                {"user_id": updated_doc["user_id"], "week_number": next_week}
-            )
-            if next_exists is None:
-                now_utc = datetime.now(timezone.utc)
-                await collection.insert_one(
-                    {
-                        "progress_id": f"tp_{uuid.uuid4().hex[:8]}",
-                        "user_id": updated_doc["user_id"],
-                        "week_number": next_week,
-                        "started_at": synced_utc + timedelta(days=1),
-                        "ends_at": synced_utc + timedelta(days=8),
-                        "edu_session_id": None,
-                        "relaxation_task_id": None,
-                        "main_completed": False,
-                        "main_completed_at": None,
-                        "daily_relax_count": 0,
-                        "daily_diary_count": 0,
-                        "requirements_met": False,
-                        "completed_at": None,
-                        "created_at": now_utc,
-                        "updated_at": now_utc,
-                    }
-                )
-        return updated_doc
+    if updated_doc is None:
+        return progress_doc
 
-    progress_doc["requirements_met"] = True
-    progress_doc["completed_at"] = synced_utc
-    return progress_doc
+    current_week = int(updated_doc["week_number"])
+    # 이전 주차를 다시 조회해도 사용자 전체 완료 주차가 뒤로 가지 않는다.
+    await db["users"].update_one(
+        {
+            "user_id": updated_doc["user_id"],
+            "$or": [
+                {"last_completed_week": {"$exists": False}},
+                {"last_completed_week": {"$lte": current_week}},
+            ],
+        },
+        {"$set": {
+            "last_completed_week": current_week,
+            "last_completed_at": completed_at,
+            "updated_at": now_utc,
+        }},
+    )
+    if current_week < 8:
+        next_week = current_week + 1
+        next_start = max(boundary, completed_at)
+        # 먼저 끝내면 7일 뒤 자정, 늦게 끝내면 완료 즉시 다음 주차를 시작한다.
+        await collection.update_one(
+            {"user_id": updated_doc["user_id"], "week_number": next_week},
+            {"$setOnInsert": {
+                "progress_id": f"tp_{uuid.uuid4().hex[:8]}",
+                "user_id": updated_doc["user_id"],
+                "week_number": next_week,
+                "started_at": next_start,
+                "ends_at": _week_boundary(next_start),
+                "edu_session_id": None,
+                "relaxation_task_id": None,
+                "main_completed": False,
+                "main_completed_at": None,
+                "daily_relax_count": 0,
+                "daily_diary_count": 0,
+                "requirements_met": False,
+                "completed_at": None,
+                "created_at": now_utc,
+                "updated_at": now_utc,
+            }},
+            upsert=True,
+        )
+        # 기존의 완료 후 24시간 대기로 예약된 미완료 주차도 새 기준에 맞춘다.
+        await collection.update_one(
+            {
+                "user_id": updated_doc["user_id"],
+                "week_number": next_week,
+                "completed_at": None,
+                "started_at": {"$ne": next_start},
+            },
+            {"$set": {
+                "started_at": next_start,
+                "ends_at": _week_boundary(next_start),
+                "updated_at": now_utc,
+            }},
+        )
+    return updated_doc
+
+
+async def _reconcile_progress(*, db, collection, user_id: str) -> None:
+    """기존 계정에도 1주차 과제 면제와 KST 주차 경계를 적용한다.
+
+    완료한 기록은 보존하고 미완료 주차의 시작 시각만 새 규칙에 맞춘다.
+    """
+    cursor = collection.find({"user_id": user_id}).sort("week_number", 1)
+    weeks = [int(doc["week_number"]) async for doc in cursor]
+    for week in weeks:
+        # 앞 주차를 처리하면서 시작 시각이 바뀔 수 있으므로 다시 읽는다.
+        progress = await collection.find_one({"user_id": user_id, "week_number": week})
+        started_at = parse_datetime_value(progress.get("started_at"))
+        now_utc = datetime.now(timezone.utc)
+        if started_at is None or started_at > now_utc:
+            continue
+        completed_at = parse_datetime_value(progress.get("completed_at"))
+        if completed_at is None and not _requirements_satisfied(progress):
+            continue
+        synced_at = now_utc
+        if week == 1:
+            synced_at = parse_datetime_value(progress.get("main_completed_at")) or now_utc
+        await _refresh_requirements_met(
+            db=db,
+            collection=collection,
+            progress_doc=progress,
+            synced_at=synced_at,
+        )
 
 
 async def _find_first_completed_edu_session(
@@ -343,11 +401,12 @@ async def _repair_treatment_progress_from_logs(
     completed_times = [dt for dt in [edu_completed_at, relax_completed_at] if dt is not None]
     main_completed_at = max(completed_times) if len(completed_times) == 2 else None
     main_completed = edu_session_id is not None and relax_task_id is not None
-    requirements_met = (
-        main_completed
-        and daily_diary_count >= 3
-        and daily_relax_count >= 3
-    )
+    requirements_met = _requirements_satisfied({
+        "week_number": week_number,
+        "main_completed": main_completed,
+        "daily_diary_count": daily_diary_count,
+        "daily_relax_count": daily_relax_count,
+    })
     existing_completed_at = parse_datetime_value(progress.get("completed_at"))
 
     update_doc: Dict[str, Any] = {
@@ -372,7 +431,11 @@ async def _repair_treatment_progress_from_logs(
         return None
 
     if requirements_met and existing_completed_at is None:
-        synced_at = main_completed_at or datetime.now(timezone.utc)
+        # 2주차부터는 과제를 끝낸 시각보다 앞선 교육 완료일로 소급하지 않는다.
+        synced_at = (
+            main_completed_at if week_number == 1 and main_completed_at is not None
+            else datetime.now(timezone.utc)
+        )
         progress = await _refresh_requirements_met(
             db=db,
             collection=collection,
@@ -393,6 +456,7 @@ async def list_treatment_progress(
     db=Depends(get_db),
 ):
     collection = db[TREATMENT_PROGRESS_COLLECTION]
+    await _reconcile_progress(db=db, collection=collection, user_id=user_id)
 
     query: Dict[str, Any] = {"user_id": user_id}
     if week_number is not None:
@@ -418,6 +482,7 @@ async def get_active_treatment_progress(
 ):
     collection = db[TREATMENT_PROGRESS_COLLECTION]
     progress = await _find_effective_progress(
+        db=db,
         collection=collection,
         user_id=user_id,
         week_number=week_number,
@@ -460,6 +525,7 @@ async def get_treatment_progress(
     db=Depends(get_db),
 ):
     collection = db[TREATMENT_PROGRESS_COLLECTION]
+    await _reconcile_progress(db=db, collection=collection, user_id=user_id)
     progress = await collection.find_one(
         {"user_id": user_id, "week_number": week_number},
         sort=[("started_at", -1)],

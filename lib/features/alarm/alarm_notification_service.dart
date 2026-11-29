@@ -759,6 +759,7 @@ class AlarmNotificationService {
   Future<void> setTodayTaskReminderEnabled(
     bool enabled, {
     required DateTime? todayDate,
+    bool tasksAvailable = true,
     required bool diaryDone,
     required bool relaxationDone,
   }) async {
@@ -772,6 +773,7 @@ class AlarmNotificationService {
 
     await syncTodayTaskInactivityReminder(
       todayDate: todayDate,
+      tasksAvailable: tasksAvailable,
       diaryDone: diaryDone,
       relaxationDone: relaxationDone,
     );
@@ -837,13 +839,14 @@ class AlarmNotificationService {
 
   Future<void> syncTodayTaskInactivityReminder({
     required DateTime? todayDate,
+    bool tasksAvailable = true,
     required bool diaryDone,
     required bool relaxationDone,
   }) async {
     await initialize();
     await _cancelTodayTaskInactivitySchedule();
 
-    if (!await isTodayTaskReminderEnabled()) {
+    if (!tasksAvailable || !await isTodayTaskReminderEnabled()) {
       return;
     }
 
