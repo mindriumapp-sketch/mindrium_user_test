@@ -3,10 +3,12 @@ import 'package:gad_app_team/widgets/custom_appbar.dart';
 import 'package:gad_app_team/widgets/navigation_button.dart';
 
 class Week4VisualScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> previousChips;
   final List<String> alternativeChips;
   final String? abcId;
   const Week4VisualScreen({
+    this.sessionId,
     super.key,
     required this.previousChips,
     required this.alternativeChips,

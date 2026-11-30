@@ -11,12 +11,14 @@ import 'week6_diary_utils.dart';
 import 'week6_route_utils.dart';
 
 class Week6ConcentrationScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> behaviorListInput;
   final List<String> allBehaviorList;
   final String diaryId;
   final Map<String, dynamic> diary;
 
   const Week6ConcentrationScreen({
+    this.sessionId,
     super.key,
     required this.behaviorListInput,
     required this.allBehaviorList,
@@ -83,6 +85,7 @@ class _Week6ConcentrationScreenState extends State<Week6ConcentrationScreen> {
           context,
           buildWeek6NoAnimationRoute(
             Week6ClassificationScreen(
+              sessionId: widget.sessionId,
               behaviorListInput: widget.allBehaviorList,
               allBehaviorList: widget.allBehaviorList,
               diaryId: widget.diaryId,

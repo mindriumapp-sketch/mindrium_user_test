@@ -8,6 +8,7 @@ import 'week6_route_utils.dart';
 /// - 기능은 그대로 유지
 /// - UI는 ApplyDesign 구조로 변경
 class Week6RelieveSliderScreen extends StatefulWidget {
+  final String? sessionId;
   final String selectedBehavior;
   final String behaviorType; // 'face' 또는 'avoid'
   final bool isLongTerm; // 단기/장기 구분
@@ -19,6 +20,7 @@ class Week6RelieveSliderScreen extends StatefulWidget {
   final Map<String, dynamic> diary;
 
   const Week6RelieveSliderScreen({
+    this.sessionId,
     super.key,
     required this.selectedBehavior,
     required this.behaviorType,
@@ -76,6 +78,7 @@ class _Week6RelieveSliderScreenState extends State<Week6RelieveSliderScreen> {
                   buildWeek6NoAnimationRoute(
                     widget.isLongTerm
                         ? Week6BehaviorClassificationScreen(
+                          sessionId: widget.sessionId,
                           selectedBehavior: widget.selectedBehavior,
                           behaviorType: widget.behaviorType,
                           shortTermValue: widget.shortTermValue ?? 0.0,
@@ -87,6 +90,7 @@ class _Week6RelieveSliderScreenState extends State<Week6RelieveSliderScreen> {
                           diary: widget.diary,
                         )
                         : Week6RelieveSliderScreen(
+                          sessionId: widget.sessionId,
                           selectedBehavior: widget.selectedBehavior,
                           behaviorType: widget.behaviorType,
                           isLongTerm: true,

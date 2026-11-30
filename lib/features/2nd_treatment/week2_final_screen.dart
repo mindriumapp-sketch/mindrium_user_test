@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/tutorial_design.dart';
 import 'package:gad_app_team/data/api/api_client.dart';
@@ -10,7 +11,8 @@ import 'package:gad_app_team/widgets/session_transition_dialog.dart';
 
 class Week2FinalScreen extends StatefulWidget {
   final String? sessionId;
-  const Week2FinalScreen({super.key, this.sessionId});
+  final EduSessionsApi? eduSessionsApi;
+  const Week2FinalScreen({super.key, this.eduSessionsApi, this.sessionId});
 
   @override
   State<Week2FinalScreen> createState() => _Week2FinalScreenState();
@@ -27,7 +29,14 @@ class _Week2FinalScreenState extends State<Week2FinalScreen> {
   Future<void> _onNextPressed() async {
     if (_isCompleting) return;
     setState(() => _isCompleting = true);
+    try {
+      await _completeAndNavigate();
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
+    }
+  }
 
+  Future<void> _completeAndNavigate() async {
     final todayTask = context.read<TodayTaskProvider>();
     final userProvider = context.read<UserProvider>();
     final nav = Navigator.of(context);
@@ -110,7 +119,7 @@ class _Week2FinalScreenState extends State<Week2FinalScreen> {
     }
 
     final client = ApiClient(tokens: TokenStorage());
-    final eduApi = EduSessionsApi(client);
+    final eduApi = widget.eduSessionsApi ?? EduSessionsApi(client);
     try {
       await eduApi.completeWeekSession(
         weekNumber: 2,
@@ -121,6 +130,9 @@ class _Week2FinalScreenState extends State<Week2FinalScreen> {
       userProvider.markMainCbtCompletedLocally(weekNumber: 2);
     } catch (e) {
       debugPrint('[Week2Final] edu-session 완료 처리 실패: $e');
+      if (!mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!mounted) return;

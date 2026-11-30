@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/thought_card.dart';
 import 'package:gad_app_team/widgets/detail_popup.dart';
@@ -13,10 +14,12 @@ import 'package:gad_app_team/data/user_provider.dart';
 import 'package:provider/provider.dart';
 
 class Week6VisualScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> previousChips;
   final List<String> alternativeChips;
 
   const Week6VisualScreen({
+    this.sessionId,
     super.key,
     required this.previousChips,
     required this.alternativeChips,
@@ -27,6 +30,8 @@ class Week6VisualScreen extends StatefulWidget {
 }
 
 class _Week6VisualScreenState extends State<Week6VisualScreen> {
+  bool _isSavingCompletion = false;
+
   bool _isReviewMode(UserProvider user) {
     return user.currentWeek > 6 ||
         (user.currentWeek == 6 && user.mainCbtCompleted);
@@ -324,7 +329,7 @@ class _Week6VisualScreenState extends State<Week6VisualScreen> {
               leftLabel: '이전',
               rightLabel: '완료',
               onBack: () => Navigator.pop(context),
-              onNext: _showStartDialog,
+              onNext: _isSavingCompletion ? null : _showStartDialog,
             ),
           ),
         ),
@@ -333,6 +338,16 @@ class _Week6VisualScreenState extends State<Week6VisualScreen> {
   }
 
   Future<void> _showStartDialog() async {
+    if (_isSavingCompletion) return;
+    setState(() => _isSavingCompletion = true);
+    try {
+      await _completeAndNavigate();
+    } finally {
+      if (mounted) setState(() => _isSavingCompletion = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate() async {
     final todayTask = context.read<TodayTaskProvider>();
     final userProvider = context.read<UserProvider>();
     final nav = Navigator.of(context);
@@ -416,11 +431,18 @@ class _Week6VisualScreenState extends State<Week6VisualScreen> {
     final eduApi = EduSessionsApi(client);
 
     try {
-      await eduApi.completeWeekSession(weekNumber: 6, totalStages: 12);
+      await eduApi.completeWeekSession(
+        weekNumber: 6,
+        totalStages: 12,
+        sessionId: widget.sessionId,
+      );
       await userProvider.refreshProgress();
       userProvider.markMainCbtCompletedLocally(weekNumber: 6);
     } catch (e) {
       debugPrint('[Week6Visual] edu-session 완료 처리 실패: $e');
+      if (!mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!mounted) return;

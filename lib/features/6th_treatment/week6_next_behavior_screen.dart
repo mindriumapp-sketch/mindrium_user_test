@@ -8,6 +8,7 @@ import 'week6_diary_utils.dart';
 import 'week6_route_utils.dart';
 
 class Week6NextBehaviorScreen extends StatelessWidget {
+  final String? sessionId;
   final List<String> remainingBehaviors;
   final List<String> allBehaviorList;
   final List<Map<String, dynamic>>? mismatchedBehaviors;
@@ -15,6 +16,7 @@ class Week6NextBehaviorScreen extends StatelessWidget {
   final Map<String, dynamic> diary;
 
   const Week6NextBehaviorScreen({
+    this.sessionId,
     super.key,
     required this.remainingBehaviors,
     required this.allBehaviorList,
@@ -40,6 +42,7 @@ class Week6NextBehaviorScreen extends StatelessWidget {
           context,
           buildWeek6NoAnimationRoute(
             Week6ClassificationScreen(
+              sessionId: sessionId,
               behaviorListInput: remainingBehaviors,
               allBehaviorList: allBehaviorList,
               diaryId: diaryId,

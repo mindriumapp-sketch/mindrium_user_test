@@ -10,6 +10,7 @@ import 'week6_behavior_analysis.dart';
 import 'week6_route_utils.dart';
 
 class Week6BehaviorReflectionScreen extends StatefulWidget {
+  final String? sessionId;
   final String selectedBehavior;
   final String behaviorType;
   final double shortTermValue;
@@ -21,6 +22,7 @@ class Week6BehaviorReflectionScreen extends StatefulWidget {
   final Map<String, dynamic> diary;
 
   const Week6BehaviorReflectionScreen({
+    this.sessionId,
     super.key,
     required this.selectedBehavior,
     required this.behaviorType,
@@ -99,6 +101,7 @@ class _Week6BehaviorReflectionScreenState
             context,
             buildWeek6NoAnimationRoute(
               Week6NextBehaviorScreen(
+                sessionId: widget.sessionId,
                 remainingBehaviors: widget.remainingBehaviors!,
                 allBehaviorList: widget.allBehaviorList,
                 mismatchedBehaviors: _mismatchedBehaviors,
@@ -112,6 +115,7 @@ class _Week6BehaviorReflectionScreenState
             context,
             buildWeek6NoAnimationRoute(
               Week6FinishQuizScreen(
+                sessionId: widget.sessionId,
                 mismatchedBehaviors: _mismatchedBehaviors,
                 diaryId: widget.diaryId,
                 diary: widget.diary,

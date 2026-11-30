@@ -2,10 +2,16 @@ import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/custom_appbar.dart';
 
 class Week6ClassificationDetailScreen extends StatelessWidget {
+  final String? sessionId;
   final List<double>? bScores;
   final List<String>? bList;
 
-  const Week6ClassificationDetailScreen({super.key, this.bScores, this.bList});
+  const Week6ClassificationDetailScreen({
+    this.sessionId,
+    super.key,
+    this.bScores,
+    this.bList,
+  });
 
   @override
   Widget build(BuildContext context) {

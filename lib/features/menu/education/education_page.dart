@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 // 🌊 Mindrium EducationPage — MemoSheet + CustomPopup + 하이라이트 + 슬라이드 평탄화
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/data/models/education_model.dart';
@@ -53,6 +54,7 @@ class _Slide {
 }
 
 class _EducationPageState extends State<EducationPage> {
+  bool _isSavingCompletion = false;
   final PageController _pageController = PageController();
 
   /// 모든 prefix/part/json을 평탄화한 슬라이드 리스트
@@ -204,6 +206,16 @@ class _EducationPageState extends State<EducationPage> {
 
   /// 🧘 이완 교육 다이얼로그 — CustomPopupDesign(확인 단일 버튼)
   Future<void> _showStartDialog() async {
+    if (_isSavingCompletion) return;
+    setState(() => _isSavingCompletion = true);
+    try {
+      await _completeAndNavigate();
+    } finally {
+      if (mounted) setState(() => _isSavingCompletion = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate() async {
     final client = ApiClient(tokens: TokenStorage());
     final eduApi = EduSessionsApi(client);
     final userProvider = context.read<UserProvider>();
@@ -218,6 +230,9 @@ class _EducationPageState extends State<EducationPage> {
       userProvider.markMainCbtCompletedLocally(weekNumber: 1);
     } catch (e) {
       debugPrint('[Week1Final] edu-session 완료 처리 실패: $e');
+      if (!mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!mounted) return;
@@ -401,7 +416,7 @@ class _EducationPageState extends State<EducationPage> {
         }
         _handleBack();
       },
-      onNext: _handleNext,
+      onNext: _isSavingCompletion ? null : _handleNext,
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.6,
         child: PageView.builder(

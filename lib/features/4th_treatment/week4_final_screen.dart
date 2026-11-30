@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 
 // ✅ 튜토리얼 공용 디자인: 배경/카드/네비게이션 포함
@@ -10,11 +11,179 @@ import 'package:gad_app_team/data/user_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:gad_app_team/widgets/session_transition_dialog.dart';
 
-class Week4FinalScreen extends StatelessWidget {
+class Week4FinalScreen extends StatefulWidget {
+  final String? sessionId;
+  final EduSessionsApi? eduSessionsApi;
   final List<String>? alternativeThoughts;
   final int? loopCount;
 
-  const Week4FinalScreen({super.key, this.alternativeThoughts, this.loopCount});
+  const Week4FinalScreen({
+    this.sessionId,
+    super.key,
+    this.eduSessionsApi,
+    this.alternativeThoughts,
+    this.loopCount,
+  });
+
+  @override
+  State<Week4FinalScreen> createState() => _Week4FinalScreenState();
+}
+
+class _Week4FinalScreenState extends State<Week4FinalScreen> {
+  bool _isCompleting = false;
+
+  Future<void> _onNextPressed() async {
+    if (_isCompleting) return;
+    setState(() => _isCompleting = true);
+    try {
+      await _completeAndNavigate(context);
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate(BuildContext context) async {
+    final userProvider = context.read<UserProvider>();
+    if (_isReviewMode(context)) {
+      final todayTask = context.read<TodayTaskProvider>();
+      final shouldShowRelaxLearning =
+          todayTask.isTreatmentReviewFlowForWeek(4) &&
+          shouldShowCbtToRelaxationTransition(
+            currentWeek: userProvider.currentWeek,
+            mainRelaxCompleted: userProvider.mainRelaxCompleted,
+            weekNumber: 4,
+          );
+      if (shouldShowRelaxLearning) {
+        showCbtToRelaxationDialog(
+          context: context,
+          weekNumber: 4,
+          onMoveNow: () {
+            Navigator.of(context).pop();
+            Navigator.pushReplacementNamed(
+              context,
+              '/relaxation_start',
+              arguments: {
+                'taskId': 'week4_education',
+                'weekNumber': 4,
+                'mp3Asset': 'week4_cue.mp3',
+                'riveAsset': 'week4.riv',
+                'cueSheetAsset':
+                    'assets/relaxation/cue_sheets/week4_cue_sheet.json',
+                'isReviewMode': false,
+              },
+            );
+          },
+          onFinish: () {
+            todayTask.clearTreatmentReviewFlow();
+            Navigator.of(context).pop();
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/home_edu',
+              (_) => false,
+            );
+          },
+        );
+        return;
+      }
+      final shouldShowRelaxReview =
+          todayTask.isTreatmentReviewFlowForWeek(4) &&
+          (userProvider.currentWeek > 4 ||
+              (userProvider.currentWeek == 4 &&
+                  userProvider.mainCbtCompleted &&
+                  userProvider.mainRelaxCompleted));
+      if (shouldShowRelaxReview) {
+        showCbtReviewToRelaxationDialog(
+          context: context,
+          weekNumber: 4,
+          onMoveNow: () {
+            Navigator.of(context).pop();
+            Navigator.pushReplacementNamed(
+              context,
+              '/relaxation_start',
+              arguments: {
+                'taskId': 'week4_education',
+                'weekNumber': 4,
+                'mp3Asset': 'week4_cue.mp3',
+                'riveAsset': 'week4.riv',
+                'cueSheetAsset':
+                    'assets/relaxation/cue_sheets/week4_cue_sheet.json',
+                'isReviewMode': true,
+              },
+            );
+          },
+          onFinish: () {
+            todayTask.clearTreatmentReviewFlow();
+            Navigator.of(context).pop();
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/home_edu',
+              (_) => false,
+            );
+          },
+        );
+        return;
+      }
+
+      if (!context.mounted) return;
+      todayTask.clearTreatmentReviewFlow();
+      Navigator.pushNamedAndRemoveUntil(context, '/home_edu', (_) => false);
+      return;
+    }
+
+    final client = ApiClient(tokens: TokenStorage());
+    final eduApi = widget.eduSessionsApi ?? EduSessionsApi(client);
+    try {
+      await eduApi.completeWeekSession(
+        weekNumber: 4,
+        totalStages: 12,
+        sessionId: widget.sessionId,
+      );
+      await userProvider.refreshProgress();
+      userProvider.markMainCbtCompletedLocally(weekNumber: 4);
+    } catch (e) {
+      debugPrint('[Week4Final] edu-session 완료 처리 실패: $e');
+      if (!context.mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
+    }
+
+    if (!context.mounted) return;
+    final shouldShowTransition = shouldShowCbtToRelaxationTransition(
+      currentWeek: userProvider.currentWeek,
+      mainRelaxCompleted: userProvider.mainRelaxCompleted,
+      weekNumber: 4,
+    );
+    if (!shouldShowTransition) {
+      context.read<TodayTaskProvider>().clearTreatmentReviewFlow();
+      Navigator.pushNamedAndRemoveUntil(context, '/home_edu', (_) => false);
+      return;
+    }
+
+    // ⛳ 팝업을 커스텀 디자인으로 교체 (로직 동일: 닫히면 다음 화면으로 이동)
+    showCbtToRelaxationDialog(
+      context: context,
+      weekNumber: 4,
+      onMoveNow: () {
+        Navigator.of(context).pop();
+        Navigator.pushReplacementNamed(
+          context,
+          '/relaxation_start',
+          arguments: {
+            'taskId': 'week4_education',
+            'weekNumber': 4,
+            'mp3Asset': 'week4_cue.mp3',
+            'riveAsset': 'week4.riv',
+            'cueSheetAsset':
+                'assets/relaxation/cue_sheets/week4_cue_sheet.json',
+            'isReviewMode':
+                userProvider.currentWeek > 4 ||
+                (userProvider.currentWeek == 4 &&
+                    userProvider.mainRelaxCompleted),
+          },
+        );
+      },
+    );
+  }
 
   bool _isReviewMode(BuildContext context) {
     final user = context.read<UserProvider>();
@@ -25,7 +194,7 @@ class Week4FinalScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int altCount =
-        alternativeThoughts
+        widget.alternativeThoughts
             ?.where((e) => e.trim().isNotEmpty && e.trim() != 'Not provided')
             .length ??
         0;
@@ -46,141 +215,7 @@ class Week4FinalScreen extends StatelessWidget {
       cardTitle: '불안 완화 결과',
       onBack: () => Navigator.pop(context),
       rightLabel: '완료',
-      onNext: () async {
-        final userProvider = context.read<UserProvider>();
-        if (_isReviewMode(context)) {
-          final todayTask = context.read<TodayTaskProvider>();
-          final shouldShowRelaxLearning =
-              todayTask.isTreatmentReviewFlowForWeek(4) &&
-              shouldShowCbtToRelaxationTransition(
-                currentWeek: userProvider.currentWeek,
-                mainRelaxCompleted: userProvider.mainRelaxCompleted,
-                weekNumber: 4,
-              );
-          if (shouldShowRelaxLearning) {
-            showCbtToRelaxationDialog(
-              context: context,
-              weekNumber: 4,
-              onMoveNow: () {
-                Navigator.of(context).pop();
-                Navigator.pushReplacementNamed(
-                  context,
-                  '/relaxation_start',
-                  arguments: {
-                    'taskId': 'week4_education',
-                    'weekNumber': 4,
-                    'mp3Asset': 'week4_cue.mp3',
-                    'riveAsset': 'week4.riv',
-                    'cueSheetAsset':
-                        'assets/relaxation/cue_sheets/week4_cue_sheet.json',
-                    'isReviewMode': false,
-                  },
-                );
-              },
-              onFinish: () {
-                todayTask.clearTreatmentReviewFlow();
-                Navigator.of(context).pop();
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/home_edu',
-                  (_) => false,
-                );
-              },
-            );
-            return;
-          }
-          final shouldShowRelaxReview =
-              todayTask.isTreatmentReviewFlowForWeek(4) &&
-              (userProvider.currentWeek > 4 ||
-                  (userProvider.currentWeek == 4 &&
-                      userProvider.mainCbtCompleted &&
-                      userProvider.mainRelaxCompleted));
-          if (shouldShowRelaxReview) {
-            showCbtReviewToRelaxationDialog(
-              context: context,
-              weekNumber: 4,
-              onMoveNow: () {
-                Navigator.of(context).pop();
-                Navigator.pushReplacementNamed(
-                  context,
-                  '/relaxation_start',
-                  arguments: {
-                    'taskId': 'week4_education',
-                    'weekNumber': 4,
-                    'mp3Asset': 'week4_cue.mp3',
-                    'riveAsset': 'week4.riv',
-                    'cueSheetAsset':
-                        'assets/relaxation/cue_sheets/week4_cue_sheet.json',
-                    'isReviewMode': true,
-                  },
-                );
-              },
-              onFinish: () {
-                todayTask.clearTreatmentReviewFlow();
-                Navigator.of(context).pop();
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/home_edu',
-                  (_) => false,
-                );
-              },
-            );
-            return;
-          }
-
-          if (!context.mounted) return;
-          todayTask.clearTreatmentReviewFlow();
-          Navigator.pushNamedAndRemoveUntil(context, '/home_edu', (_) => false);
-          return;
-        }
-
-        final client = ApiClient(tokens: TokenStorage());
-        final eduApi = EduSessionsApi(client);
-        try {
-          await eduApi.completeWeekSession(weekNumber: 4, totalStages: 12);
-          await userProvider.refreshProgress();
-          userProvider.markMainCbtCompletedLocally(weekNumber: 4);
-        } catch (e) {
-          debugPrint('[Week4Final] edu-session 완료 처리 실패: $e');
-        }
-
-        if (!context.mounted) return;
-        final shouldShowTransition = shouldShowCbtToRelaxationTransition(
-          currentWeek: userProvider.currentWeek,
-          mainRelaxCompleted: userProvider.mainRelaxCompleted,
-          weekNumber: 4,
-        );
-        if (!shouldShowTransition) {
-          context.read<TodayTaskProvider>().clearTreatmentReviewFlow();
-          Navigator.pushNamedAndRemoveUntil(context, '/home_edu', (_) => false);
-          return;
-        }
-
-        // ⛳ 팝업을 커스텀 디자인으로 교체 (로직 동일: 닫히면 다음 화면으로 이동)
-        showCbtToRelaxationDialog(
-          context: context,
-          weekNumber: 4,
-          onMoveNow: () {
-            Navigator.of(context).pop();
-            Navigator.pushReplacementNamed(
-              context,
-              '/relaxation_start',
-              arguments: {
-                'taskId': 'week4_education',
-                'weekNumber': 4,
-                'mp3Asset': 'week4_cue.mp3',
-                'riveAsset': 'week4.riv',
-                'cueSheetAsset':
-                    'assets/relaxation/cue_sheets/week4_cue_sheet.json',
-                'isReviewMode':
-                    userProvider.currentWeek > 4 ||
-                    (userProvider.currentWeek == 4 &&
-                        userProvider.mainRelaxCompleted),
-              },
-            );
-          },
-        );
-      },
+      onNext: _isCompleting ? null : _onNextPressed,
 
       // 💠 카드 내부 UI (이름/구분선/결과문구 유지)
       child: Column(

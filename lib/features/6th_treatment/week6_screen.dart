@@ -4,85 +4,49 @@ import 'package:gad_app_team/features/6th_treatment/week6_abc_screen.dart';
 import 'package:gad_app_team/data/api/api_client.dart';
 import 'package:gad_app_team/data/api/edu_sessions_api.dart';
 import 'package:gad_app_team/data/storage/token_storage.dart';
-import 'package:provider/provider.dart';
-import 'package:gad_app_team/data/user_provider.dart';
 
 class Week6Screen extends StatefulWidget {
   final String? sessionId;
+  final EduSessionsApi? eduSessionsApi;
   final bool isReviewMode;
 
-  const Week6Screen({super.key, this.sessionId, this.isReviewMode = false});
+  const Week6Screen({
+    super.key,
+    this.eduSessionsApi,
+    this.sessionId,
+    this.isReviewMode = false,
+  });
 
   @override
   State<Week6Screen> createState() => _Week6ScreenState();
 }
 
 class _Week6ScreenState extends State<Week6Screen> {
-  bool _creatingSession = false;
   String? _sessionId;
 
   @override
   void initState() {
     super.initState();
     _sessionId = widget.sessionId;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!widget.isReviewMode) {
-        _maybeCreateEduSession();
-      }
-    });
   }
 
-  Future<void> _maybeCreateEduSession() async {
-    if (!mounted) return;
-    final user = context.read<UserProvider>();
-    if (!user.isUserLoaded) return;
-    if (widget.isReviewMode) return;
-
-    if (_sessionId != null && _sessionId!.isNotEmpty) {
-      debugPrint('[Week6Screen] 기존 sessionId 그대로 사용: $_sessionId');
-      return;
+  Future<void> _prepareSession() async {
+    if (widget.isReviewMode || (_sessionId?.trim().isNotEmpty ?? false)) return;
+    final api =
+        widget.eduSessionsApi ??
+        EduSessionsApi(ApiClient(tokens: TokenStorage()));
+    final created = await api.createCommonSession(
+      weekNumber: 6,
+      totalStages: 12,
+      lastStageIndex: 1,
+      completed: false,
+      startTime: DateTime.now(),
+    );
+    final id = created['session_id']?.toString().trim();
+    if (id == null || id.isEmpty) {
+      throw const FormatException('Missing session ID');
     }
-    if (_creatingSession) return;
-    setState(() => _creatingSession = true);
-
-    try {
-      final tokens = TokenStorage();
-      final access = await tokens.access;
-      if (access == null) {
-        debugPrint('[Week6Screen] access token 없음 → edu-session 생성 스킵');
-        setState(() => _creatingSession = false);
-        return;
-      }
-
-      final client = ApiClient(tokens: tokens);
-      final eduApi = EduSessionsApi(client);
-
-      const int totalStages = 12;
-
-      final res = await eduApi.createCommonSession(
-        weekNumber: 6,
-        totalStages: totalStages,
-        lastStageIndex: 1,
-        completed: false,
-        startTime: DateTime.now(),
-        endTime: null,
-      );
-
-      if (!mounted) return;
-      setState(() {
-        _creatingSession = false;
-        _sessionId = (res['session_id'] as String?)?.trim();
-      });
-
-      debugPrint(
-        '[Week6Screen] edu-sessions create 성공 (week=6, id=$_sessionId)',
-      );
-    } catch (e) {
-      if (!mounted) return;
-      debugPrint('[Week6Screen] edu-sessions create 실패: $e');
-      setState(() => _creatingSession = false);
-    }
+    _sessionId = id;
   }
 
   @override
@@ -99,7 +63,9 @@ class _Week6ScreenState extends State<Week6Screen> {
       isReviewMode: widget.isReviewMode,
       weekTitle: '걱정일기 속 행동을 점검해보겠습니다.',
       weekDescription: weekDescription,
-      nextPageBuilder: () => Week6AbcScreen(abcId: abcId),
+      prepareNext: _prepareSession,
+      nextPageBuilder:
+          () => Week6AbcScreen(sessionId: _sessionId, abcId: abcId),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 // File: sea_archive_page.dart
 // 🌊 Mindrium SeaArchivePage — Immersive Aquarium with following speech bubble
 import 'dart:math';
@@ -704,7 +705,8 @@ class _FishInfoPopup extends StatelessWidget {
     required String characterName,
     required String characterDescription,
   }) async {
-    if (_enableWeek6ResolveLock &&
+    if (!featureLocksDisabled &&
+        _enableWeek6ResolveLock &&
         context.read<UserProvider>().currentWeek < 6) {
       ScaffoldMessenger.of(
         context,
@@ -824,13 +826,13 @@ class _FishInfoPopup extends StatelessWidget {
     final resolvedCreatedAt = createdAt ?? DateTime.now();
     final resolvedArchivedAt = archivedAt ?? resolvedCreatedAt;
     final isResolveWeekUnlocked =
+        featureLocksDisabled ||
         !_enableWeek6ResolveLock ||
         context.watch<UserProvider>().currentWeek >= 6;
-    final canShowResolve =
-        groupId.isNotEmpty &&
-        groupId != 'group_example' &&
-        sudAverage != null &&
-        sudAverage <= 3.0;
+    final canShowResolve = canShowResolveAction(
+      groupId: groupId,
+      averageSud: sudAverage,
+    );
     final canResolve = canShowResolve && isResolveWeekUnlocked;
 
     return Dialog(

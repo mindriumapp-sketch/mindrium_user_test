@@ -11,6 +11,7 @@ import 'package:gad_app_team/widgets/quiz_card.dart'; // 본문 카드
 import 'package:gad_app_team/widgets/choice_card_button.dart'; // 선택 버튼(라벨 고정)
 
 class Week4SkipChoiceScreen extends StatelessWidget {
+  final String? sessionId;
   final List<String> allBList;
   final List<String> remainingBList;
   final List<String>? existingAlternativeThoughts;
@@ -18,6 +19,7 @@ class Week4SkipChoiceScreen extends StatelessWidget {
   final int loopCount;
 
   const Week4SkipChoiceScreen({
+    this.sessionId,
     super.key,
     required this.allBList,
     required this.remainingBList,
@@ -38,6 +40,7 @@ class Week4SkipChoiceScreen extends StatelessWidget {
         PageRouteBuilder(
           pageBuilder:
               (_, __, ___) => Week4ConcentrationScreen(
+                sessionId: sessionId,
                 bListInput: List<String>.from(allBList),
                 allBList: allBList,
                 abcId: abcId,
@@ -55,6 +58,7 @@ class Week4SkipChoiceScreen extends StatelessWidget {
         PageRouteBuilder(
           pageBuilder:
               (_, __, ___) => Week4AnxietyScreen(
+                sessionId: sessionId,
                 existingAlternativeThoughts: existingAlternativeThoughts,
                 abcId: abcId,
                 loopCount: loopCount + 1,
@@ -142,7 +146,9 @@ class Week4SkipChoiceScreen extends StatelessWidget {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const Week4FinalScreen(),
+                                builder:
+                                    (_) =>
+                                        Week4FinalScreen(sessionId: sessionId),
                               ),
                             );
                           },

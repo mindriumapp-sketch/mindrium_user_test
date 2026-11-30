@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -134,60 +135,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<bool> _discardTodayTaskDraft(String? diaryId) async {
-    final trimmedDiaryId = diaryId?.trim();
-    if (trimmedDiaryId == null || trimmedDiaryId.isEmpty) {
-      await TodayTaskDraftProgressStore.clear();
-      return true;
-    }
-
+  Future<void> _startFreshTodayTaskDiary({String? discardDiaryId}) async {
     try {
-      await _diariesApi.deleteTodayTaskDraft(trimmedDiaryId);
+      await restartTodayTaskDiary(
+        context,
+        diariesApi: _diariesApi,
+        diaryId: discardDiaryId,
+      );
     } on DioException catch (e) {
-      if (e.response?.statusCode != 404) {
-        if (!mounted) return false;
-        final detail =
-            e.response?.data is Map
-                ? e.response?.data['detail']?.toString()
-                : e.message;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다: $detail')),
-        );
-        return false;
-      }
+      if (!mounted) return;
+      final detail =
+          e.response?.data is Map
+              ? e.response?.data['detail']?.toString()
+              : e.message;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다: $detail')));
+      return;
     } catch (e) {
-      if (!mounted) return false;
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다: $e')));
-      return false;
-    }
-
-    await TodayTaskDraftProgressStore.clear();
-    return true;
-  }
-
-  Future<void> _startFreshTodayTaskDiary({String? discardDiaryId}) async {
-    final flow = context.read<ApplyOrSolveFlow>();
-    if (!await _discardTodayTaskDraft(discardDiaryId)) {
       return;
     }
-    if (!mounted) return;
-
-    prepareTodayTaskDiaryFlow(flow);
-    await syncTodayTaskDraftState(
-      context,
-      progress: TodayTaskDraftProgress.none,
-      allowLower: true,
-      diaryDone: false,
-      syncHomeTodayTaskState: false,
-    );
     if (!mounted) return;
 
     Navigator.pushNamed(
       context,
       '/before_sud',
-      arguments: buildTodayTaskDiaryArgs(flow),
+      arguments: buildTodayTaskDiaryArgs(context.read<ApplyOrSolveFlow>()),
     );
   }
 
@@ -868,7 +845,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 16),
         _buildValueGoalCard(),
         const SizedBox(height: 8),
-        if (user.currentWeek >= 2) ...[
+        if (featureLocksDisabled || user.currentWeek >= 2) ...[
           _buildTaskSection(user: user, todayTask: todayTask),
           const SizedBox(height: 8),
         ],

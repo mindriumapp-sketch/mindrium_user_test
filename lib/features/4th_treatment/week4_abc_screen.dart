@@ -11,10 +11,16 @@ final RouteObserver<PageRoute<dynamic>> week4RouteObserver =
     RouteObserver<PageRoute<dynamic>>();
 
 class Week4AbcScreen extends StatefulWidget {
+  final String? sessionId;
   final String? abcId;
   final int loopCount;
 
-  const Week4AbcScreen({super.key, this.abcId, this.loopCount = 1});
+  const Week4AbcScreen({
+    this.sessionId,
+    super.key,
+    this.abcId,
+    this.loopCount = 1,
+  });
 
   @override
   State<Week4AbcScreen> createState() => _Week4AbcScreenState();
@@ -159,6 +165,7 @@ class _Week4AbcScreenState extends State<Week4AbcScreen> with RouteAware {
       context,
       _instantRoute(
         Week4ConcentrationScreen(
+          sessionId: widget.sessionId,
           bListInput: selectedDiary.beliefItems,
           allBList: selectedDiary.beliefItems,
           abcId: selectedDiary.id,

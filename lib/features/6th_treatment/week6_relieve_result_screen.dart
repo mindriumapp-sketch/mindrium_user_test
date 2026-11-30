@@ -8,6 +8,7 @@ import 'package:gad_app_team/widgets/tutorial_design.dart'; // ApplyDesign 위�
 import 'week6_route_utils.dart';
 
 class Week6RelieveResultScreen extends StatefulWidget {
+  final String? sessionId;
   final String selectedBehavior;
   final String behaviorType; // 'face' 또는 'avoid'
   final double sliderValue; // 슬라이더 값
@@ -20,6 +21,7 @@ class Week6RelieveResultScreen extends StatefulWidget {
   final Map<String, dynamic> diary;
 
   const Week6RelieveResultScreen({
+    this.sessionId,
     super.key,
     required this.selectedBehavior,
     required this.behaviorType,
@@ -91,6 +93,7 @@ class _Week6RelieveResultScreenState extends State<Week6RelieveResultScreen> {
               context,
               buildWeek6NoAnimationRoute(
                 Week6BehaviorClassificationScreen(
+                  sessionId: widget.sessionId,
                   selectedBehavior: widget.selectedBehavior,
                   behaviorType: widget.behaviorType,
                   shortTermValue: widget.shortTermValue!,
@@ -108,6 +111,7 @@ class _Week6RelieveResultScreenState extends State<Week6RelieveResultScreen> {
               context,
               buildWeek6NoAnimationRoute(
                 Week6RelieveSliderScreen(
+                  sessionId: widget.sessionId,
                   selectedBehavior: widget.selectedBehavior,
                   behaviorType: widget.behaviorType,
                   isLongTerm: true,

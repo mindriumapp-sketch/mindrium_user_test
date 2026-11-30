@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/thought_card.dart';
 import 'package:gad_app_team/widgets/detail_popup.dart';
@@ -46,6 +47,16 @@ class _Week5VisualScreenState extends State<Week5VisualScreen> {
   }
 
   Future<void> _showStartDialog() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await _completeAndNavigate();
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate() async {
     final todayTask = context.read<TodayTaskProvider>();
     final userProvider = context.read<UserProvider>();
     final nav = Navigator.of(context);
@@ -132,11 +143,16 @@ class _Week5VisualScreenState extends State<Week5VisualScreen> {
         weekNumber: 5,
         totalStages: 8,
         sessionId: widget.sessionId,
+        negativeItems: widget.previousChips,
+        positiveItems: widget.alternativeChips,
       );
       await userProvider.refreshProgress();
       userProvider.markMainCbtCompletedLocally(weekNumber: 5);
     } catch (e) {
       debugPrint('[Week5Visual] edu-session 완료 처리 실패: $e');
+      if (!mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!mounted) return;
@@ -174,38 +190,6 @@ class _Week5VisualScreenState extends State<Week5VisualScreen> {
         );
       },
     );
-  }
-
-  Future<void> _saveSession() async {
-    if (_isSaving) {
-      debugPrint('[Week5VisualScreen] 이미 저장 중입니다. 중복 저장 스킵');
-      return;
-    }
-
-    final sessionId = widget.sessionId?.trim();
-    if (sessionId == null || sessionId.isEmpty) {
-      debugPrint('[Week5VisualScreen] sessionId 없음 → edu-sessions 업데이트 스킵');
-      return;
-    }
-
-    setState(() => _isSaving = true);
-
-    try {
-      await _eduSessionsApi.updateEduSession(
-        sessionId: sessionId,
-        negativeItems: widget.previousChips,
-        positiveItems: widget.alternativeChips,
-      );
-      debugPrint(
-        '[Week5VisualScreen] edu-sessions 업데이트 완료 (sessionId=$sessionId)',
-      );
-    } catch (e, st) {
-      debugPrint('[Week5VisualScreen] 세션 저장 실패: $e\n$st');
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
-    }
   }
 
   void _showChipsPopup({
@@ -530,11 +514,7 @@ class _Week5VisualScreenState extends State<Week5VisualScreen> {
               leftLabel: '이전',
               rightLabel: '완료',
               onBack: () => Navigator.pop(context),
-              onNext: () async {
-                await _saveSession();
-                if (!mounted) return;
-                await _showStartDialog();
-              },
+              onNext: _isSaving ? null : _showStartDialog,
             ),
           ),
         ),

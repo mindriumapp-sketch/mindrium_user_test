@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
@@ -80,7 +81,10 @@ class _LoginScreenState extends State<LoginScreen> {
       final hasSurvey = userProvider.surveyCompleted;
       Navigator.pushReplacementNamed(
         context,
-        hasSurvey ? '/home' : '/tutorial',
+        authenticatedEntryRoute(
+          surveyCompleted: hasSurvey,
+          incompleteSurveyRoute: '/tutorial',
+        ),
       );
     } catch (e) {
       await tokens.clear();

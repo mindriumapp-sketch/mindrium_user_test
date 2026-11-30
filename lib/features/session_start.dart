@@ -12,6 +12,7 @@ class SessionStartScreen extends StatefulWidget {
   final bool isReviewMode;
   final VoidCallback? onPrevious;
   final Widget Function() nextPageBuilder;
+  final Future<void> Function()? prepareNext;
 
   const SessionStartScreen({
     super.key,
@@ -22,6 +23,7 @@ class SessionStartScreen extends StatefulWidget {
     this.isReviewMode = false,
     this.onPrevious,
     required this.nextPageBuilder,
+    this.prepareNext,
   });
 
   @override
@@ -32,11 +34,29 @@ class _SessionStartScreenState extends State<SessionStartScreen> {
   static const Color _blue = Color(0xFF339DF1);
   static const Color _navy = Color(0xFF263C69);
 
-  void _goNext() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => widget.nextPageBuilder()),
-    );
+  bool _isPreparing = false;
+
+  Future<void> _goNext() async {
+    if (_isPreparing) return;
+    setState(() => _isPreparing = true);
+    try {
+      await widget.prepareNext?.call();
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => widget.nextPageBuilder()),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          showCloseIcon: true,
+          content: Text('교육 기록을 준비하지 못했어요. 네트워크를 확인한 뒤 다시 눌러 주세요.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isPreparing = false);
+    }
   }
 
   @override
@@ -47,7 +67,10 @@ class _SessionStartScreenState extends State<SessionStartScreen> {
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.white,
       appBar: CustomAppBar(
-        title: (!widget.isReviewMode) ? '${widget.weekNumber}주차 - 시작하기' : '${widget.weekNumber}주차 - 복습하기',
+        title:
+            (!widget.isReviewMode)
+                ? '${widget.weekNumber}주차 - 시작하기'
+                : '${widget.weekNumber}주차 - 복습하기',
         onBack: widget.onPrevious,
       ),
       body: Stack(
@@ -110,7 +133,7 @@ class _SessionStartScreenState extends State<SessionStartScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: _goNext,
+                          onPressed: _isPreparing ? null : _goNext,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _blue,
                             foregroundColor: Colors.white,

@@ -7,10 +7,16 @@ import 'week6_route_utils.dart';
 
 /// 🌊 6주차 결과 화면 (디자인은 ApplyDesign이 담당)
 class Week6ClassificationResultScreen extends StatelessWidget {
+  final String? sessionId;
   final List<double>? bScores;
   final List<String>? bList;
 
-  const Week6ClassificationResultScreen({super.key, this.bScores, this.bList});
+  const Week6ClassificationResultScreen({
+    this.sessionId,
+    super.key,
+    this.bScores,
+    this.bList,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +28,7 @@ class Week6ClassificationResultScreen extends StatelessWidget {
         Navigator.push(
           context,
           buildWeek6NoAnimationRoute(
-            Week6ImaginationScreen(cBehaviorList: bList),
+            Week6ImaginationScreen(sessionId: sessionId, cBehaviorList: bList),
           ),
         );
       },
@@ -55,6 +61,7 @@ class Week6ClassificationResultScreen extends StatelessWidget {
                   context,
                   buildWeek6NoAnimationRoute(
                     Week6ClassificationDetailScreen(
+                      sessionId: sessionId,
                       bScores: bScores,
                       bList: bList,
                     ),

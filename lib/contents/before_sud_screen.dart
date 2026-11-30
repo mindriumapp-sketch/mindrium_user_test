@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 // 🔹 SUD(불안 정도) 입력 및 저장 화면
 // 사용자가 0~10 점수 선택 → Firestore 저장 → 점수에 따라 다음 화면 이동
 // Mindrium 공통 ApplyDesign 사용 (튜토리얼 카드형 레이아웃)
@@ -278,7 +279,9 @@ class _BeforeSudRatingScreenState extends State<BeforeSudRatingScreen> {
             final completedWeeks =
                 context.read<UserProvider>().lastCompletedWeek;
             final canUseAlternativeThought =
-                !_enableWeek4HelpfulThoughtLock || completedWeeks >= 4;
+                featureLocksDisabled ||
+                !_enableWeek4HelpfulThoughtLock ||
+                completedWeeks >= 4;
             final nextRoute =
                 canUseAlternativeThought
                     ? '/relax_or_alternative'

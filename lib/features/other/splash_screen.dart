@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gad_app_team/data/daycounter.dart';
@@ -109,13 +110,13 @@ class _SplashScreenState extends State<SplashScreen> {
           final userProvider = context.read<UserProvider>();
           final surveyDone = userProvider.surveyCompleted;
 
-          if (surveyDone) {
-            // 설문까지 끝낸 유저만 홈으로
-            Navigator.pushReplacementNamed(context, '/home');
-          } else {
-            // 설문 아직 안 한 유저는 무조건 사전 설문으로
-            Navigator.pushReplacementNamed(context, '/before_survey');
-          }
+          Navigator.pushReplacementNamed(
+            context,
+            authenticatedEntryRoute(
+              surveyCompleted: surveyDone,
+              incompleteSurveyRoute: '/before_survey',
+            ),
+          );
         });
 
         // 전환되기 전까지는 스플래시 유지

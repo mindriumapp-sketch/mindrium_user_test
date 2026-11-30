@@ -4,12 +4,14 @@ import 'package:gad_app_team/widgets/chips_editor.dart';
 import 'week4_next_thought_screen.dart';
 
 class Week4AnxietyScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String>? bList;
   final List<String>? existingAlternativeThoughts;
   final int loopCount;
   final String? abcId;
 
   const Week4AnxietyScreen({
+    this.sessionId,
     super.key,
     this.bList,
     this.existingAlternativeThoughts,
@@ -45,6 +47,7 @@ class _Week4AnxietyScreenState extends State<Week4AnxietyScreen> {
                     PageRouteBuilder(
                       pageBuilder:
                           (_, __, ___) => Week4NextThoughtScreen(
+                            sessionId: widget.sessionId,
                             remainingBList: current,
                             allBList: [...?widget.bList, ...current],
                             alternativeThoughts: null,

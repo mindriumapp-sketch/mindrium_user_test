@@ -6,8 +6,9 @@ import 'week6_route_utils.dart';
 
 /// 🌊 Mindrium 스타일 6주차 - 불안 회피 상상하기
 class Week6ImaginationScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String>? cBehaviorList;
-  const Week6ImaginationScreen({super.key, this.cBehaviorList});
+  const Week6ImaginationScreen({this.sessionId, super.key, this.cBehaviorList});
 
   @override
   State<Week6ImaginationScreen> createState() => _Week6ImaginationScreenState();
@@ -135,6 +136,7 @@ class _Week6ImaginationScreenState extends State<Week6ImaginationScreen> {
           context,
           buildWeek6NoAnimationRoute(
             Week6ConfrontAnxietyScreen(
+              sessionId: widget.sessionId,
               previousChips: [...?widget.cBehaviorList, ..._chips],
             ),
           ),

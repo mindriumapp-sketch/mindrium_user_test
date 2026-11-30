@@ -12,6 +12,7 @@ import 'week6_next_relieve_screen.dart';
 import 'week6_route_utils.dart';
 
 class Week6ClassificationScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> behaviorListInput;
   final List<String> allBehaviorList;
   final String diaryId;
@@ -19,6 +20,7 @@ class Week6ClassificationScreen extends StatefulWidget {
   final List<Map<String, dynamic>>? mismatchedBehaviors;
 
   const Week6ClassificationScreen({
+    this.sessionId,
     super.key,
     required this.behaviorListInput,
     required this.allBehaviorList,
@@ -76,6 +78,7 @@ class _Week6ClassificationScreenState extends State<Week6ClassificationScreen> {
       context,
       buildWeek6NoAnimationRoute(
         Week6NextRelieveScreen(
+          sessionId: widget.sessionId,
           selectedBehavior: _currentBehavior,
           behaviorType:
               _behaviorScores[_currentBehavior] == 0.0 ? 'face' : 'avoid',

@@ -15,6 +15,7 @@ import 'package:gad_app_team/data/storage/token_storage.dart';
 import 'package:gad_app_team/data/api/custom_tags_api.dart';
 
 class Week4NextThoughtScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> remainingBList;
   final List<String> allBList;
   final List<String>? alternativeThoughts;
@@ -25,6 +26,7 @@ class Week4NextThoughtScreen extends StatefulWidget {
   final int loopCount;
 
   const Week4NextThoughtScreen({
+    this.sessionId,
     super.key,
     required this.remainingBList,
     required this.allBList,
@@ -254,6 +256,7 @@ class _Week4NextThoughtScreenState extends State<Week4NextThoughtScreen> {
           PageRouteBuilder(
             pageBuilder:
                 (_, __, ___) => Week4ClassificationScreen(
+                  sessionId: widget.sessionId,
                   bListInput:
                       widget.isFromAnxietyScreen
                           ? widget.addedAnxietyThoughts

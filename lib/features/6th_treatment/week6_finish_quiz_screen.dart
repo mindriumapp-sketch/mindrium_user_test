@@ -19,12 +19,15 @@ import 'week6_route_utils.dart';
 import 'week6_visual_screen.dart';
 
 class Week6FinishQuizScreen extends StatefulWidget {
+  final String? sessionId;
+
   /// [{behavior: ..., userChoice: ..., actualResult: ...}]
   final List<Map<String, dynamic>> mismatchedBehaviors;
   final String diaryId;
   final Map<String, dynamic> diary;
 
   const Week6FinishQuizScreen({
+    this.sessionId,
     super.key,
     required this.mismatchedBehaviors,
     required this.diaryId,
@@ -332,6 +335,7 @@ class _Week6FinishQuizScreenState extends State<Week6FinishQuizScreen> {
                                 navigator.push(
                                   buildWeek6NoAnimationRoute(
                                     Week6VisualScreen(
+                                      sessionId: widget.sessionId,
                                       previousChips: lists.avoidList,
                                       alternativeChips: lists.faceList,
                                     ),

@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 // lib/features/3rd_treatment/week3_visual_screen.dart
 
 import 'package:gad_app_team/utils/text_line_material.dart';
@@ -48,6 +49,16 @@ class _Week3VisualScreenState extends State<Week3VisualScreen> {
   }
 
   Future<void> _showStartDialog() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await _completeAndNavigate();
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate() async {
     final todayTask = context.read<TodayTaskProvider>();
     final userProvider = context.read<UserProvider>();
     final nav = Navigator.of(context);
@@ -99,11 +110,16 @@ class _Week3VisualScreenState extends State<Week3VisualScreen> {
         weekNumber: 3,
         totalStages: 12,
         sessionId: widget.sessionId,
+        negativeItems: widget.previousChips,
+        positiveItems: widget.alternativeChips,
       );
       await userProvider.refreshProgress();
       userProvider.markMainCbtCompletedLocally(weekNumber: 3);
     } catch (e) {
       debugPrint('[Week3Visual] edu-session 완료 처리 실패: $e');
+      if (!mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!mounted) return;
@@ -141,47 +157,6 @@ class _Week3VisualScreenState extends State<Week3VisualScreen> {
         );
       },
     );
-  }
-
-  Future<void> _saveSession() async {
-    // 1) 이미 저장 중이면 바로 리턴
-    if (_isSaving) {
-      debugPrint('[Week3VisualScreen] 이미 저장 중입니다. 중복 저장 스킵');
-      return;
-    }
-
-    // 2) sessionId 방어
-    final sessionId = widget.sessionId?.trim();
-    if (sessionId == null || sessionId.isEmpty) {
-      debugPrint('[Week3VisualScreen] sessionId 없음 → edu-sessions 업데이트 스킵');
-      return;
-    }
-
-    setState(() => _isSaving = true);
-
-    try {
-      await _eduSessionsApi.updateEduSession(
-        sessionId: sessionId,
-        negativeItems: widget.previousChips,
-        positiveItems: widget.alternativeChips,
-      );
-      debugPrint(
-        '[Week3VisualScreen] edu-sessions 업데이트 완료 (sessionId=$sessionId)',
-      );
-    } catch (e, st) {
-      debugPrint('[Week3VisualScreen] 세션 저장 실패: $e\n$st');
-      // 실패해도 화면 흐름은 막지 않되, 유저에게만 알려주고 싶으면 여기서 BlueBanner 추가 가능
-      // if (mounted) {
-      //   BlueBanner.show(
-      //     context,
-      //     '세션 저장 중 문제가 발생했어요.\n나중에 다시 시도해 주세요.',
-      //   );
-      // }
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
-    }
   }
 
   void _showChipsPopup({
@@ -509,11 +484,7 @@ class _Week3VisualScreenState extends State<Week3VisualScreen> {
               leftLabel: '이전',
               rightLabel: '완료',
               onBack: () => Navigator.pop(context),
-              onNext: () async {
-                await _saveSession();
-                if (!mounted) return;
-                await _showStartDialog();
-              },
+              onNext: _isSaving ? null : _showStartDialog,
             ),
           ),
         ),

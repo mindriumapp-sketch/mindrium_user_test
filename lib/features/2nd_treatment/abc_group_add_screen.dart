@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:dio/dio.dart';
 import 'package:gad_app_team/widgets/custom_popup_design.dart';
@@ -303,7 +304,7 @@ class _AbcGroupAddScreenState extends State<AbcGroupAddScreen> {
       final week = userProvider.lastCompletedWeek;
       if (!mounted) return;
       final canUseAlternativeThought =
-          !_enableWeek4HelpfulThoughtLock || week >= 4;
+          featureLocksDisabled || !_enableWeek4HelpfulThoughtLock || week >= 4;
       final route =
           canUseAlternativeThought
               ? '/relax_or_alternative'

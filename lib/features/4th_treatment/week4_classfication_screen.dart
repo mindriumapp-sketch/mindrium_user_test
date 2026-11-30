@@ -12,6 +12,7 @@ import 'package:gad_app_team/data/api/diaries_api.dart';
 import 'package:gad_app_team/data/storage/token_storage.dart';
 
 class Week4ClassificationScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> bListInput;
   final List<String> allBList;
   final List<String>? alternativeThoughts;
@@ -21,6 +22,7 @@ class Week4ClassificationScreen extends StatefulWidget {
   final int loopCount;
 
   const Week4ClassificationScreen({
+    this.sessionId,
     super.key,
     required this.bListInput,
     required this.allBList,
@@ -239,6 +241,7 @@ class Week4ClassificationScreenState extends State<Week4ClassificationScreen> {
       PageRouteBuilder(
         pageBuilder:
             (_, __, ___) => Week4AlternativeThoughtsScreen(
+              sessionId: widget.sessionId,
               previousChips: _currentB.isNotEmpty ? [_currentB] : const [],
               remainingBList: remainingBList,
               allBList: widget.allBList,

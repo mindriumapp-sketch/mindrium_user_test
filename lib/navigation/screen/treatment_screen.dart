@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 // 🌊 Mindrium TreatmentScreen — 단일 오픈 + 자동 unlock 반영
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:flutter/rendering.dart' as rendering;
@@ -110,7 +111,7 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
 
     final enabledList = List<bool>.generate(totalWeeks, (i) {
       final weekNo = i + 1;
-      return weekNo <= currentWeek;
+      return featureLocksDisabled || weekNo <= currentWeek;
     });
 
     final weekContents = educationWeekContents;
@@ -159,7 +160,7 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
     }
 
     _tryAutoScrollToCurrentWeek(currentWeek);
-    const unlockAllWeeks = false;
+    const unlockAllWeeks = featureLocksDisabled;
 
     return Scaffold(
       extendBodyBehindAppBar: true,

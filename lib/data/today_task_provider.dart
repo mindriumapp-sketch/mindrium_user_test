@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
@@ -47,7 +48,8 @@ class TodayTaskProvider extends ChangeNotifier {
   bool get relaxationLearningToday => _relaxationEntryModeToday == 'learning';
   int? _relaxationWeekNoToday;
   int? get relaxationWeekNoToday => _relaxationWeekNoToday;
-  bool get dailyTasksAvailable => (_relaxationWeekNoToday ?? 1) >= 2;
+  bool get dailyTasksAvailable =>
+      featureLocksDisabled || (_relaxationWeekNoToday ?? 1) >= 2;
 
   bool _treatmentReviewFlow = false;
   int? _treatmentReviewWeekNo;

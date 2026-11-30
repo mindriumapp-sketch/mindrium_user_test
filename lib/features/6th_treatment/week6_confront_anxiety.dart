@@ -6,8 +6,13 @@ import 'week6_route_utils.dart';
 
 /// 🌊 Mindrium 스타일 6주차 - 행동 구분 연습 (다르게 생각해보기)
 class Week6ConfrontAnxietyScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> previousChips;
-  const Week6ConfrontAnxietyScreen({super.key, required this.previousChips});
+  const Week6ConfrontAnxietyScreen({
+    this.sessionId,
+    super.key,
+    required this.previousChips,
+  });
 
   @override
   State<Week6ConfrontAnxietyScreen> createState() =>
@@ -150,6 +155,7 @@ class _Week6ConfrontAnxietyScreenState
           context,
           buildWeek6NoAnimationRoute(
             Week6VisualScreen(
+              sessionId: widget.sessionId,
               previousChips: widget.previousChips,
               alternativeChips: _chips,
             ),

@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 enum Week4AlternativeThoughtsFlowMode { week4BeliefLoop, applyAfterSud }
 
 class Week4AlternativeThoughtsScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> previousChips;
   final List<String> remainingBList;
   final List<String> allBList;
@@ -28,6 +29,7 @@ class Week4AlternativeThoughtsScreen extends StatefulWidget {
   final bool returnAfterSave;
 
   const Week4AlternativeThoughtsScreen({
+    this.sessionId,
     super.key,
     required this.previousChips,
     required this.remainingBList,
@@ -245,6 +247,7 @@ class _Week4AlternativeThoughtsScreenState
       PageRouteBuilder(
         pageBuilder:
             (_, __, ___) => Week4AfterAgreementScreen(
+              sessionId: widget.sessionId,
               previousB: currentBelief,
               remainingBList: widget.remainingBList,
               allBList: widget.allBList,

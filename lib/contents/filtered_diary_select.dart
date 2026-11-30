@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'dart:async';
 
 import 'package:gad_app_team/utils/text_line_material.dart';
@@ -441,7 +442,9 @@ class _DiarySelectScreenState extends State<DiarySelectScreen> {
 
       final completedWeeks = context.read<UserProvider>().lastCompletedWeek;
       final canUseAlternativeThought =
-          !_enableWeek4HelpfulThoughtLock || completedWeeks >= 4;
+          featureLocksDisabled ||
+          !_enableWeek4HelpfulThoughtLock ||
+          completedWeeks >= 4;
       final highSudRoute =
           canUseAlternativeThought
               ? '/relax_or_alternative'

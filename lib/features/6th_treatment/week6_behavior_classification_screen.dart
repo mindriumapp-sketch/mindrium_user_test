@@ -9,6 +9,7 @@ import 'week6_behavior_analysis.dart';
 import 'week6_route_utils.dart';
 
 class Week6BehaviorClassificationScreen extends StatelessWidget {
+  final String? sessionId;
   final String selectedBehavior;
   final String behaviorType;
   final double shortTermValue;
@@ -20,6 +21,7 @@ class Week6BehaviorClassificationScreen extends StatelessWidget {
   final Map<String, dynamic> diary;
 
   const Week6BehaviorClassificationScreen({
+    this.sessionId,
     super.key,
     required this.selectedBehavior,
     required this.behaviorType,
@@ -50,6 +52,7 @@ class Week6BehaviorClassificationScreen extends StatelessWidget {
           context,
           buildWeek6NoAnimationRoute(
             Week6BehaviorReflectionScreen(
+              sessionId: sessionId,
               selectedBehavior: selectedBehavior,
               behaviorType: behaviorType,
               shortTermValue: shortTermValue,

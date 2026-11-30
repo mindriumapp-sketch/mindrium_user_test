@@ -14,6 +14,7 @@ import 'package:gad_app_team/data/storage/token_storage.dart';
 import 'package:dio/dio.dart';
 
 class Week4AfterAgreementScreen extends StatefulWidget {
+  final String? sessionId;
   final String previousB;
   final List<String> remainingBList;
   final List<String> allBList;
@@ -25,6 +26,7 @@ class Week4AfterAgreementScreen extends StatefulWidget {
   final int loopCount;
 
   const Week4AfterAgreementScreen({
+    this.sessionId,
     super.key,
     required this.previousB,
     required this.remainingBList,
@@ -171,6 +173,7 @@ class _Week4AfterAgreementScreenState extends State<Week4AfterAgreementScreen> {
         PageRouteBuilder(
           pageBuilder:
               (_, __, ___) => Week4FinalScreen(
+                sessionId: widget.sessionId,
                 alternativeThoughts: _removeDuplicates([
                   ...?widget.existingAlternativeThoughts,
                   ...widget.alternativeThoughts,
@@ -188,6 +191,7 @@ class _Week4AfterAgreementScreenState extends State<Week4AfterAgreementScreen> {
         PageRouteBuilder(
           pageBuilder:
               (_, __, ___) => Week4NextThoughtScreen(
+                sessionId: widget.sessionId,
                 remainingBList: widget.remainingBList,
                 allBList: widget.allBList,
                 alternativeThoughts: _removeDuplicates([

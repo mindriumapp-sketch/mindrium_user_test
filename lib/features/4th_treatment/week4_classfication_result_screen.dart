@@ -13,7 +13,9 @@ import 'package:gad_app_team/widgets/custom_appbar.dart';
 import 'package:provider/provider.dart';
 
 class Week4ClassificationResultScreen extends StatelessWidget {
+  final String? sessionId;
   const Week4ClassificationResultScreen({
+    this.sessionId,
     super.key,
     this.bScores,
     this.bList,
@@ -132,6 +134,7 @@ class Week4ClassificationResultScreen extends StatelessWidget {
         PageRouteBuilder(
           pageBuilder:
               (_, __, ___) => Week4AlternativeThoughtsScreen(
+                sessionId: sessionId,
                 allBList: safeAllBList,
                 previousChips: mainThought.isNotEmpty ? [mainThought] : [],
                 remainingBList: safeRemainingBList,

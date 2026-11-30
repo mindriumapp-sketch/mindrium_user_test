@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/feature_access.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
@@ -465,7 +466,7 @@ class _ArchivedDiaryScreenState extends State<ArchivedDiaryScreen> {
   }
 
   bool _isHelpfulThoughtUnlocked(UserProvider user) {
-    if (!_enableWeek4HelpfulThoughtLock) return true;
+    if (featureLocksDisabled || !_enableWeek4HelpfulThoughtLock) return true;
 
     return user.lastCompletedWeek >= 4 ||
         user.currentWeek > 4 ||

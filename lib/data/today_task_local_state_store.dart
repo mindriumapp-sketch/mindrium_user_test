@@ -46,6 +46,13 @@ class TodayTaskLocalStateStore {
     );
   }
 
+  static Future<void> clearDiaryProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefix = await _prefix();
+    await prefs.remove('$prefix.diary_date');
+    await prefs.remove('$prefix.diary_progress');
+  }
+
   static Future<void> saveRelaxationDone({
     required String? dateKey,
     required bool done,

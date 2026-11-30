@@ -7,6 +7,7 @@ import 'week6_route_utils.dart';
 import 'week6_relieve_slider_screen.dart';
 
 class Week6NextRelieveScreen extends StatelessWidget {
+  final String? sessionId;
   final String selectedBehavior;
   final String behaviorType;
   final double sliderValue;
@@ -17,6 +18,7 @@ class Week6NextRelieveScreen extends StatelessWidget {
   final List<Map<String, dynamic>>? mismatchedBehaviors;
 
   const Week6NextRelieveScreen({
+    this.sessionId,
     super.key,
     required this.selectedBehavior,
     required this.behaviorType,
@@ -50,6 +52,7 @@ class Week6NextRelieveScreen extends StatelessWidget {
           context,
           buildWeek6NoAnimationRoute(
             Week6RelieveSliderScreen(
+              sessionId: sessionId,
               selectedBehavior: selectedBehavior,
               behaviorType: behaviorType,
               remainingBehaviors: remainingBehaviors,

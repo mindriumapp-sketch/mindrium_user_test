@@ -1,18 +1,56 @@
+import 'package:gad_app_team/data/api/api_client.dart';
+import 'package:gad_app_team/data/api/edu_sessions_api.dart';
+import 'package:gad_app_team/data/storage/token_storage.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/features/session_start.dart';
 import 'package:gad_app_team/features/4th_treatment/week4_abc_screen.dart';
 
 class Week4Screen extends StatefulWidget {
+  final String? sessionId;
+  final EduSessionsApi? eduSessionsApi;
   final int loopCount;
   final bool isReviewMode;
 
-  const Week4Screen({super.key, this.loopCount = 1, this.isReviewMode = false});
+  const Week4Screen({
+    this.sessionId,
+    super.key,
+    this.eduSessionsApi,
+    this.loopCount = 1,
+    this.isReviewMode = false,
+  });
 
   @override
   State<Week4Screen> createState() => _Week4ScreenState();
 }
 
 class _Week4ScreenState extends State<Week4Screen> {
+  String? _sessionId;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionId = widget.sessionId;
+  }
+
+  Future<void> _prepareSession() async {
+    if (widget.isReviewMode || (_sessionId?.trim().isNotEmpty ?? false)) return;
+    final api =
+        widget.eduSessionsApi ??
+        EduSessionsApi(ApiClient(tokens: TokenStorage()));
+    final created = await api.createCommonSession(
+      weekNumber: 4,
+      totalStages: 12,
+      lastStageIndex: 1,
+      completed: false,
+      startTime: DateTime.now(),
+    );
+    final id = created['session_id']?.toString().trim();
+    if (id == null || id.isEmpty) {
+      throw const FormatException('Missing session ID');
+    }
+    _sessionId = id;
+  }
+
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments as Map? ?? {};
@@ -27,8 +65,13 @@ class _Week4ScreenState extends State<Week4Screen> {
       isReviewMode: widget.isReviewMode,
       weekTitle: '걱정일기 속 생각을 점검해보겠습니다.',
       weekDescription: weekDescription,
+      prepareNext: _prepareSession,
       nextPageBuilder:
-          () => Week4AbcScreen(abcId: abcId, loopCount: widget.loopCount),
+          () => Week4AbcScreen(
+            sessionId: _sessionId,
+            abcId: abcId,
+            loopCount: widget.loopCount,
+          ),
     );
   }
 }

@@ -14,6 +14,7 @@ import 'package:gad_app_team/data/api/diaries_api.dart';
 import 'package:gad_app_team/data/storage/token_storage.dart';
 
 class Week4ConcentrationScreen extends StatefulWidget {
+  final String? sessionId;
   final List<String> bListInput;
   final List<String> allBList;
   final String? abcId;
@@ -22,6 +23,7 @@ class Week4ConcentrationScreen extends StatefulWidget {
   final List<String>? alternativeThoughts;
 
   const Week4ConcentrationScreen({
+    this.sessionId,
     super.key,
     required this.bListInput,
     required this.allBList,
@@ -173,6 +175,7 @@ class _Week4ConcentrationScreenState extends State<Week4ConcentrationScreen> {
           MaterialPageRoute(
             builder:
                 (_) => Week4FinalScreen(
+                  sessionId: widget.sessionId,
                   alternativeThoughts: [
                     ...?widget.existingAlternativeThoughts,
                     ...?widget.alternativeThoughts,
@@ -228,6 +231,7 @@ class _Week4ConcentrationScreenState extends State<Week4ConcentrationScreen> {
           PageRouteBuilder(
             pageBuilder:
                 (_, __, ___) => Week4ClassificationScreen(
+                  sessionId: widget.sessionId,
                   bListInput: widget.bListInput,
                   allBList: widget.allBList,
                   abcId: widget.abcId,

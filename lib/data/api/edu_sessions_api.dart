@@ -245,6 +245,8 @@ class EduSessionsApi {
     required int weekNumber,
     required int totalStages,
     String? sessionId,
+    List<String>? negativeItems,
+    List<String>? positiveItems,
   }) async {
     final now = DateTime.now();
     String? targetSessionId = sessionId?.trim();
@@ -253,48 +255,47 @@ class EduSessionsApi {
       final sessions = await listEduSessions(weekNumber: weekNumber);
       if (sessions.isNotEmpty) {
         final latestId = sessions.first['session_id']?.toString();
-        if (latestId != null && latestId.isNotEmpty) {
-          targetSessionId = latestId;
-        }
+        if (latestId != null && latestId.isNotEmpty) targetSessionId = latestId;
       }
     }
 
-    if (targetSessionId != null && targetSessionId.isNotEmpty) {
-      await updateEduSession(
-        sessionId: targetSessionId,
-        completed: true,
-        lastStageIndex: totalStages,
-        totalStages: totalStages,
-        endTime: now,
-      );
-      return;
+    if (targetSessionId == null || targetSessionId.isEmpty) {
+      final Map<String, dynamic> created;
+      if (weekNumber == 3 || weekNumber == 5) {
+        created = await createWeek3or5Session(
+          weekNumber: weekNumber,
+          totalStages: totalStages,
+          lastStageIndex: 1,
+          completed: false,
+          startTime: now,
+        );
+      } else if ([1, 2, 4, 6].contains(weekNumber)) {
+        created = await createCommonSession(
+          weekNumber: weekNumber,
+          totalStages: totalStages,
+          lastStageIndex: 1,
+          completed: false,
+          startTime: now,
+        );
+      } else {
+        throw ArgumentError('Unsupported completion week: $weekNumber');
+      }
+      targetSessionId = created['session_id']?.toString().trim();
+      if (targetSessionId == null || targetSessionId.isEmpty) {
+        throw const FormatException('Missing education session ID');
+      }
     }
 
-    if (weekNumber == 3 || weekNumber == 5) {
-      await createWeek3or5Session(
-        weekNumber: weekNumber,
-        totalStages: totalStages,
-        lastStageIndex: totalStages,
-        completed: true,
-        startTime: now,
-        endTime: now,
-      );
-      return;
-    }
-
-    if (weekNumber == 1 ||
-        weekNumber == 2 ||
-        weekNumber == 4 ||
-        weekNumber == 6) {
-      await createCommonSession(
-        weekNumber: weekNumber,
-        totalStages: totalStages,
-        lastStageIndex: totalStages,
-        completed: true,
-        startTime: now,
-        endTime: now,
-      );
-    }
+    // 진행도 동기화는 서버의 PUT 경로에서 하므로 최초 생성 후에도 반드시 호출한다.
+    await updateEduSession(
+      sessionId: targetSessionId,
+      completed: true,
+      lastStageIndex: totalStages,
+      totalStages: totalStages,
+      endTime: now,
+      negativeItems: negativeItems,
+      positiveItems: positiveItems,
+    );
   }
 
   Future<bool> isWeekSessionCompleted(int weekNumber) async {

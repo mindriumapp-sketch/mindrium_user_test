@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/custom_appbar.dart';
 import 'package:gad_app_team/widgets/navigation_button.dart';
@@ -153,6 +154,7 @@ class _Week7FinalScreenState extends State<Week7FinalScreen> {
 
   /// 🧘 이완 교육 다이얼로그 — CustomPopupDesign(확인 단일 버튼)
   void _showStartDialog(BuildContext context) async {
+    if (_isCompleting) return;
     final ctx = context;
     final nav = Navigator.of(ctx);
     final userProvider = ctx.read<UserProvider>();
@@ -233,12 +235,11 @@ class _Week7FinalScreenState extends State<Week7FinalScreen> {
       return;
     }
 
-    final sessionId = await _ensureSessionId();
-
     // 완료 상태 저장
     if (!_isCompleting) {
       setState(() => _isCompleting = true);
       try {
+        final sessionId = await _ensureSessionId();
         await _week7Api.updateCompletion(
           sessionId: sessionId,
           completed: true,
@@ -250,7 +251,9 @@ class _Week7FinalScreenState extends State<Week7FinalScreen> {
         userProvider.markMainCbtCompletedLocally(weekNumber: 7);
       } catch (e) {
         debugPrint('7주차 완료 상태 저장 실패: $e');
-        // 에러가 발생해도 다음 화면으로 진행
+        if (!context.mounted) return;
+        showEducationCompletionSaveError(context);
+        return;
       } finally {
         if (mounted) {
           setState(() => _isCompleting = false);

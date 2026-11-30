@@ -1,3 +1,4 @@
+import 'package:gad_app_team/utils/education_completion_feedback.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/widgets/custom_appbar.dart';
 import 'package:gad_app_team/widgets/navigation_button.dart';
@@ -10,9 +11,16 @@ import 'package:gad_app_team/data/today_task_provider.dart';
 import 'package:gad_app_team/data/user_provider.dart';
 import 'package:provider/provider.dart';
 
-class Week3FinalScreen extends StatelessWidget {
+class Week3FinalScreen extends StatefulWidget {
   final String? sessionId;
   const Week3FinalScreen({super.key, required this.sessionId});
+
+  @override
+  State<Week3FinalScreen> createState() => _Week3FinalScreenState();
+}
+
+class _Week3FinalScreenState extends State<Week3FinalScreen> {
+  bool _isCompleting = false;
 
   bool _isReviewMode(UserProvider user) {
     return user.currentWeek > 3 ||
@@ -113,7 +121,8 @@ class Week3FinalScreen extends StatelessWidget {
                   child: NavigationButtons(
                     rightLabel: '완료',
                     onBack: () => Navigator.pop(context),
-                    onNext: () => _showStartDialog(context),
+                    onNext:
+                        _isCompleting ? null : () => _showStartDialog(context),
                   ),
                 ),
               ],
@@ -126,6 +135,16 @@ class Week3FinalScreen extends StatelessWidget {
 
   /// 🧘 이완 교육 다이얼로그 — CustomPopupDesign(확인 단일 버튼)
   Future<void> _showStartDialog(BuildContext context) async {
+    if (_isCompleting) return;
+    setState(() => _isCompleting = true);
+    try {
+      await _completeAndNavigate(context);
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
+    }
+  }
+
+  Future<void> _completeAndNavigate(BuildContext context) async {
     final todayTask = context.read<TodayTaskProvider>();
     final userProvider = context.read<UserProvider>();
     final nav = Navigator.of(context);
@@ -147,7 +166,7 @@ class Week3FinalScreen extends StatelessWidget {
             nav.pushReplacementNamed(
               '/relaxation_start',
               arguments: {
-                'sessionId': sessionId,
+                'sessionId': widget.sessionId,
                 'taskId': 'week3_education',
                 'weekNumber': 3,
                 'mp3Asset': 'week3.mp3',
@@ -181,7 +200,7 @@ class Week3FinalScreen extends StatelessWidget {
             nav.pushReplacementNamed(
               '/relaxation_start',
               arguments: {
-                'sessionId': sessionId,
+                'sessionId': widget.sessionId,
                 'taskId': 'week3_education',
                 'weekNumber': 3,
                 'mp3Asset': 'week3.mp3',
@@ -213,12 +232,15 @@ class Week3FinalScreen extends StatelessWidget {
       await eduApi.completeWeekSession(
         weekNumber: 3,
         totalStages: 12,
-        sessionId: sessionId,
+        sessionId: widget.sessionId,
       );
       await userProvider.refreshProgress();
       userProvider.markMainCbtCompletedLocally(weekNumber: 3);
     } catch (e) {
       debugPrint('[Week3Final] edu-session 완료 처리 실패: $e');
+      if (!context.mounted) return;
+      showEducationCompletionSaveError(context);
+      return;
     }
 
     if (!context.mounted) return;
@@ -242,7 +264,7 @@ class Week3FinalScreen extends StatelessWidget {
         nav.pushReplacementNamed(
           '/relaxation_start',
           arguments: {
-            'sessionId': sessionId,
+            'sessionId': widget.sessionId,
             'taskId': 'week3_education',
             'weekNumber': 3,
             'mp3Asset': 'week3.mp3',
