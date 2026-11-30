@@ -164,6 +164,7 @@ class TodayTaskProvider extends ChangeNotifier {
         await TodayTaskLocalStateStore.readRelaxationDone(dateKey: todayKey);
     if (requestId != _requestId) return;
     _diaryDraftProgress = localDiaryProgress;
+    _diaryDone = TodayTaskDraftProgress.isCompleted(localDiaryProgress);
 
     // 오늘 이완 여부
     final relaxFlag = data['has_relaxation_today'];
@@ -193,8 +194,7 @@ class TodayTaskProvider extends ChangeNotifier {
       final draft = await _diariesApi.getLatestTodayTaskDraft();
       if (requestId != _requestId) return;
       if (draft != null) {
-        // 미완성 초안이 있으면 서버 플래그보다 초안 상태를 우선한다.
-        _diaryDone = false;
+        // 재작성 중인 초안이 있어도 같은 날짜에 완료한 기록은 유지한다.
         final serverProgress = TodayTaskDraftProgress.normalize(
           draft['draft_progress'],
         );
@@ -243,8 +243,12 @@ class TodayTaskProvider extends ChangeNotifier {
             ? null
             : TodayTaskDraftProgress.normalize(diaryDraftProgress);
 
-    if (diaryDone != null) {
-      _diaryDone = diaryDone;
+    // 오늘 완료한 뒤 다시 작성하는 중간 단계가 홈의 완료 표시를 지우지 않도록 한다.
+    final alreadyCompleted = TodayTaskDraftProgress.isCompleted(
+      _effectiveDiaryProgress,
+    );
+    if (diaryDone != null || alreadyCompleted) {
+      _diaryDone = alreadyCompleted || diaryDone == true;
     }
     if (normalizedDiaryProgress != null) {
       final shouldResetDiaryProgress =

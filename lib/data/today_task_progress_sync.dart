@@ -46,7 +46,7 @@ Future<int> syncTodayTaskDraftState(
   return effective;
 }
 
-/// 작성 중인 일기를 지운 뒤 홈과 로컬 진행 상태를 새 일기 기준으로 맞춘다.
+/// 작성 중인 일기를 지우고 새 일기를 준비하되, 오늘 이미 완료했다면 완료 표시는 유지한다.
 /// 삭제 실패 시 기존 진행 상태를 유지하고 호출자가 오류를 안내한다.
 Future<void> restartTodayTaskDiary(
   BuildContext context, {
@@ -63,7 +63,12 @@ Future<void> restartTodayTaskDiary(
   }
 
   await TodayTaskDraftProgressStore.clear();
-  await TodayTaskLocalStateStore.clearDiaryProgress();
+  if (!context.mounted) return;
+
+  final alreadyCompleted = context.read<TodayTaskProvider>().diaryGroupDone;
+  if (!alreadyCompleted) {
+    await TodayTaskLocalStateStore.clearDiaryProgress();
+  }
   if (!context.mounted) return;
 
   prepareTodayTaskDiaryFlow(context.read<ApplyOrSolveFlow>());
@@ -72,5 +77,6 @@ Future<void> restartTodayTaskDiary(
     progress: TodayTaskDraftProgress.none,
     allowLower: true,
     diaryDone: false,
+    syncHomeTodayTaskState: !alreadyCompleted,
   );
 }

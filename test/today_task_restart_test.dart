@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gad_app_team/data/api/api_client.dart';
@@ -43,6 +45,10 @@ class DraftApi extends DiariesApi {
 
 // 홈 진행 상태를 초기화하는 호출을 기록하고 네이티브 알림 초기화는 생략한다.
 class HomeTasks extends TodayTaskProvider {
+  bool completed = false;
+  @override
+  bool get diaryGroupDone => completed;
+
   final updates = <({bool? diaryDone, int? progress, bool? relaxationDone})>[];
   @override
   void setTodayTaskLocally({
@@ -185,6 +191,77 @@ void main() {
     await restartTodayTaskDiary(context, diariesApi: api);
     expect(api.deleted, isEmpty);
     await expectReset();
+  });
+
+  for (final discardDraft in [false, true]) {
+    testWidgets(
+      'completed diary stays completed on restart: discard=$discardDraft',
+      (tester) async {
+        await prepare(tester, 100);
+        homeTasks.completed = true;
+        await restartTodayTaskDiary(
+          context,
+          diariesApi: api,
+          diaryId: discardDraft ? 'old-draft' : null,
+        );
+        expect(api.deleted, discardDraft ? ['old-draft'] : isEmpty);
+        expect(flow.diaryId, isNull);
+        expect(flow.draftProgress, TodayTaskDraftProgress.none);
+        expect(await TodayTaskDraftProgressStore.readDiaryId(), isNull);
+        expect(await TodayTaskDraftProgressStore.readProgress(), 0);
+        expect(
+          await TodayTaskLocalStateStore.readDiaryProgress(dateKey: today),
+          100,
+        );
+        expect(
+          await TodayTaskLocalStateStore.readRelaxationDone(dateKey: today),
+          isTrue,
+        );
+        expect(homeTasks.updates, isEmpty);
+        expect(
+          await TodayTaskLocalStateStore.readDiaryProgress(
+            dateKey: '2026-12-01',
+          ),
+          0,
+        );
+      },
+    );
+  }
+
+  testWidgets('repeat diary stages do not clear completed home tasks', (
+    tester,
+  ) async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const notifications = MethodChannel(
+      'dexterous.com/flutter/local_notifications',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(notifications, (call) async {
+          if (call.method == 'getNotificationAppLaunchDetails') {
+            return {'notificationLaunchedApp': false};
+          }
+          return true;
+        });
+    final tasks = TodayTaskProvider();
+    tasks.setTodayTaskLocally(diaryDone: true, relaxationDone: true);
+    for (final stage in [0, 25, 50, 75]) {
+      tasks.setTodayTaskLocally(diaryDone: false, diaryDraftProgress: stage);
+      expect(tasks.diaryDone, isTrue);
+      expect(tasks.diaryDraftProgress, 100);
+      expect(tasks.diaryAnxietyDone, isTrue);
+      expect(tasks.diaryAbcDone, isTrue);
+      expect(tasks.diaryLocTimeDone, isTrue);
+      expect(tasks.diaryGroupDone, isTrue);
+      expect(tasks.relaxationDone, isTrue);
+    }
+    await tester.pumpAndSettle();
+    tasks.reset();
+    expect(tasks.diaryDone, isFalse);
+    expect(tasks.diaryDraftProgress, 0);
+    tasks.dispose();
+    await tester.pumpAndSettle();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(notifications, null);
   });
 
   testWidgets('local state is not reset until database deletion succeeds', (
