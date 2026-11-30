@@ -7,7 +7,7 @@ import 'api_error_messages.dart';
 
 /// Release HTTP 허용 호스트 (SI-01). [API_BASE_URL] define 과 맞출 것.
 const String _allowedCleartextApiHost = '115.145.134.180';
-const int _allowedCleartextApiPort = 8063;
+const int _allowedCleartextApiPort = 8070;
 
 const String _envBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
@@ -32,9 +32,9 @@ class ApiClient {
     if (kDebugMode) {
       if (Platform.isAndroid) {
         // return 'http://10.0.2.2:8080';
-        return 'http://115.145.134.180:8063';
+        return 'http://115.145.134.180:8070';
       }
-      return 'http://115.145.134.180:8063';
+      return 'http://115.145.134.180:8070';
     }
     throw StateError(
       'API_BASE_URL must be set via --dart-define=API_BASE_URL=... '
