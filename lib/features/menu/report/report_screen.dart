@@ -9,7 +9,9 @@ import 'package:gad_app_team/data/education_week_contents.dart';
 import 'package:gad_app_team/utils/server_datetime.dart';
 
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key});
+  const ReportScreen({super.key, this.apiClient});
+
+  final ApiClient? apiClient;
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -17,7 +19,8 @@ class ReportScreen extends StatefulWidget {
 
 class _ReportScreenState extends State<ReportScreen> {
   final TokenStorage _tokens = TokenStorage();
-  late final ApiClient _apiClient = ApiClient(tokens: _tokens);
+  late final ApiClient _apiClient =
+      widget.apiClient ?? ApiClient(tokens: _tokens);
   late final DiariesApi _diariesApi = DiariesApi(_apiClient);
   late final EduSessionsApi _eduApi = EduSessionsApi(_apiClient);
   late final RelaxationApi _relaxationApi = RelaxationApi(_apiClient);
@@ -205,7 +208,7 @@ class _ReportScreenState extends State<ReportScreen> {
     return educationWeekContents[weekNumber - 1]['session2Name'] ?? '이완';
   }
 
-  List<double> _sudWeeklySeries(DateTime centerDate) {
+  List<double?> _sudWeeklySeries(DateTime centerDate) {
     final days = List.generate(
       7,
       (i) => _startOfDay(centerDate.subtract(Duration(days: 6 - i))),
@@ -217,7 +220,7 @@ class _ReportScreenState extends State<ReportScreen> {
               .whereType<num>()
               .map((v) => v.toDouble())
               .toList();
-      if (entries.isEmpty) return 0.0;
+      if (entries.isEmpty) return null;
       final avg = entries.reduce((a, b) => a + b) / entries.length;
       return avg.clamp(0, 10).toDouble();
     }).toList();
@@ -509,7 +512,7 @@ class _ReportScreenState extends State<ReportScreen> {
           _SudMiniBarChart(values: series, labels: labels),
           const SizedBox(height: 10),
           Text(
-            latest > 0
+            latest != null
                 ? '선택하신 날의 불안 점수는 ${latest.toStringAsFixed(1)}점이에요.'
                 : '선택하신 날에 불안 점수 기록이 없어요.',
             style: const TextStyle(
@@ -626,7 +629,7 @@ class _ReportScreenState extends State<ReportScreen> {
 class _SudMiniBarChart extends StatelessWidget {
   const _SudMiniBarChart({required this.values, required this.labels});
 
-  final List<double> values;
+  final List<double?> values;
   final List<String> labels;
 
   @override
@@ -637,12 +640,12 @@ class _SudMiniBarChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: List.generate(values.length, (index) {
           final value = values[index];
-          final normalized = (value / 10).clamp(0.0, 1.0);
+          final normalized = ((value ?? 0) / 10).clamp(0.0, 1.0);
           final height = 24 + (normalized * 92);
           final color =
-              value >= 7
+              (value ?? 0) >= 7
                   ? const Color(0xFFE4686C)
-                  : value >= 4
+                  : (value ?? 0) >= 4
                   ? const Color(0xFFF4C159)
                   : const Color(0xFF6FB8E6);
 
@@ -653,11 +656,11 @@ class _SudMiniBarChart extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    value > 0 ? value.toStringAsFixed(1) : '-',
+                    value != null ? value.toStringAsFixed(1) : '-',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: value > 0 ? color : const Color(0xFFB3BDC7),
+                      color: value != null ? color : const Color(0xFFB3BDC7),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -665,7 +668,7 @@ class _SudMiniBarChart extends StatelessWidget {
                     width: 20,
                     height: height,
                     decoration: BoxDecoration(
-                      color: value > 0 ? color : const Color(0xFFE8EEF3),
+                      color: value != null ? color : const Color(0xFFE8EEF3),
                       borderRadius: BorderRadius.circular(7),
                     ),
                   ),

@@ -213,7 +213,7 @@ async def get_user_progress(
 
     - value_goal: 핵심 가치
     - survey_completed: 사전 설문 완료 여부
-    - current_week: 현재 주차 (이번 주 안에 완료한 주차는 다음 주부터 열림)
+    - current_week: 현재 주차 (시작일 7일 뒤 KST 자정과 완료 조건을 모두 충족하면 다음 주차가 열림)
     - last_completed_week
     - last_completed_at
     - total_diaries: 작성한 다이어리 수
@@ -223,14 +223,17 @@ async def get_user_progress(
     if not isinstance(user_id, str) or not user_id:
         raise RuntimeError("current_user에 user_id가 없습니다.")
 
-    raw_last_week = current_user.get("last_completed_week")
-    last_completed_week = int(raw_last_week) if isinstance(raw_last_week, (int, float)) else 0
-    last_completed_at = parse_datetime_value(current_user.get("last_completed_at"))
     current_progress = await _find_effective_progress(
+        db=db,
         collection=db[TREATMENT_PROGRESS_COLLECTION],
         user_id=user_id,
     )
     current_week = int(current_progress.get("week_number", 1)) if current_progress else 1
+
+    refreshed_user = await db[USER_COLLECTION].find_one({"user_id": user_id}) or current_user
+    raw_last_week = refreshed_user.get("last_completed_week")
+    last_completed_week = int(raw_last_week) if isinstance(raw_last_week, (int, float)) else 0
+    last_completed_at = parse_datetime_value(refreshed_user.get("last_completed_at"))
 
     # ---- 다이어리 및 이완 카운트 ----
     diary_collection = db["diaries"]
@@ -320,6 +323,7 @@ async def get_today_task(
     has_diary_today = diary_count_today > 0
 
     current_progress = await _find_effective_progress(
+        db=db,
         collection=db[TREATMENT_PROGRESS_COLLECTION],
         user_id=user_id,
     )

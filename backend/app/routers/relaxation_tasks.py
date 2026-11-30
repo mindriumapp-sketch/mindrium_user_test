@@ -283,6 +283,7 @@ async def _sync_treatment_progress_daily_relax(
 ) -> None:
     collection = db[TREATMENT_PROGRESS_COLLECTION]
     progress = await _find_effective_progress(
+        db=db,
         collection=collection,
         user_id=user_id,
         week_number=week_number,

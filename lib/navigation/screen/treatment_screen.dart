@@ -159,7 +159,7 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
     }
 
     _tryAutoScrollToCurrentWeek(currentWeek);
-    const unlockAllWeeks = true;
+    const unlockAllWeeks = false;
 
     return Scaffold(
       extendBodyBehindAppBar: true,

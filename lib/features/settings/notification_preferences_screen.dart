@@ -104,6 +104,7 @@ class _NotificationPreferencesScreenState
         await service.setTodayTaskReminderEnabled(
           false,
           todayDate: todayTask.date,
+          tasksAvailable: todayTask.dailyTasksAvailable,
           diaryDone: todayTask.diaryDone,
           relaxationDone: todayTask.relaxationDone,
         );
@@ -122,6 +123,7 @@ class _NotificationPreferencesScreenState
     await service.setTodayTaskReminderEnabled(
       value,
       todayDate: todayTask.date,
+      tasksAvailable: todayTask.dailyTasksAvailable,
       diaryDone: todayTask.diaryDone,
       relaxationDone: todayTask.relaxationDone,
     );

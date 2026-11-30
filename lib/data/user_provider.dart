@@ -104,6 +104,9 @@ class UserProvider extends ChangeNotifier {
   bool _requirementsMet = false;
   bool get requirementsMet => _requirementsMet;
 
+  DateTime? _currentWeekEndsAt;
+  DateTime? get currentWeekEndsAt => _currentWeekEndsAt;
+
   bool get mainCompleted => _mainCbtCompleted && _mainRelaxCompleted;
 
   // ───────────────────── 핵심 가치 캐시 (progress에서 같이 내려옴) ─────────────────────
@@ -267,6 +270,7 @@ class UserProvider extends ChangeNotifier {
     _dailyDiaryCount = 0;
     _dailyRelaxCount = 0;
     _requirementsMet = false;
+    _currentWeekEndsAt = null;
     _valueGoal = null;
 
     unawaited(AlarmNotificationService.instance.cancelEducationReminders());
@@ -399,6 +403,7 @@ class UserProvider extends ChangeNotifier {
         _dailyRelaxCount = 0;
       }
 
+      _currentWeekEndsAt = parseServerDateTime(activeProgress['ends_at']);
       final requirementsRaw = activeProgress['requirements_met'];
       _requirementsMet = requirementsRaw is bool ? requirementsRaw : false;
     } catch (e) {
