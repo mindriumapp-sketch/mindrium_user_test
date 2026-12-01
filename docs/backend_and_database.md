@@ -51,13 +51,12 @@ Motor 3.4.0, PyMongo 4.6.3, MongoDB, HS256 JWT다. Firebase와 Supabase는
 
 1. `ApiClient(baseUrl: ...)` 생성자 인자
 2. `--dart-define=API_BASE_URL=...`
-3. Web 기본값: `https://mindrium-backend.onrender.com`
-4. Debug mobile/desktop 기본값: `http://115.145.134.180:8070`
-5. Release에서 define이 없으면 `StateError`
+3. 기본값: `http://115.145.134.180:8072` (Debug·Release, 모든 플랫폼 공통. 2026-12 데모 서버)
 
-Release의 HTTP endpoint는 원칙적으로 거부하지만 현재
-`115.145.134.180:8070`만 예외로 허용한다. 예제 define은
-`dart_defines/api.example.json`에 있다.
+Release의 HTTP endpoint는 원칙적으로 거부(`StateError`)하지만 현재
+`115.145.134.180:8072`만 예외로 허용한다(`_allowedCleartextApiHost/Port`,
+안드로이드는 `network_security_config.xml`). 예제 define은
+`dart_defines/api.example.json`에 있다. 서버 구성은 [`deployment.md`](deployment.md) 0절.
 
 ### 인증과 자동 갱신
 

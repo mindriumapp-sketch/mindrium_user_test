@@ -67,12 +67,17 @@ docker run --rm --name mindrium-local \
 docker run -d \
   --name mindrium-backend \
   --restart unless-stopped \
+  --add-host=host.docker.internal:host-gateway \
   --env-file /opt/mindrium/.env \
   -p 8070:8070 \
   mindrium-backend:<태그>
 ```
 
 서버의 `.env`는 [`.env.example`](.env.example)을 기준으로 운영 값을 채운다.
+같은 서버 호스트의 MongoDB에 붙을 때는 `MONGO_URI=mongodb://host.docker.internal:<포트>`를 쓴다.
+리눅스 Docker에는 이 이름이 기본으로 없어서 위의 `--add-host` 옵션이 필요하다.
+현재 데모 서버의 실제 이름·포트·DB(`mindrium-demo-backend`, 8072, `mindrim`)는
+[`docs/deployment.md`](../../docs/deployment.md) 0절에 있다.
 레지스트리를 쓸 때는 `docker tag` / `docker push` 후 서버에서 `docker pull` 한다.
 
 ### 4. 이미지 업데이트
