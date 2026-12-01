@@ -18,6 +18,13 @@
 
 ---
 
+현재 개발본(2026-12-01)의 응답 프롬프트는 `respond_v19`입니다. 현재 주차는 학습 범위의
+상한으로 쓰고, 앞서 배운 내용부터 현재 걱정에 맞게 이어갑니다. 1~3주차의 불안 이해,
+ABC, 생각 구분을 대화 초점에 포함하고, 승인 기법은 4→5→6→7 순서로 검토합니다.
+이미 이야기한 내용은 다시 묻지 않으며, 맞지 않는 기법은 제외합니다. 모든 단계를
+한 상담에서 끝내도록 강제하지 않고, 사용자가 끝내거나 듣기만 원하면 그 선택을 따릅니다.
+관련 앱 활동은 확인된 기능 경로 안에서 필요할 때만 안내합니다.
+
 ## 1. 무엇을 만든 것인가
 
 범불안 CBT 앱(8주 프로그램) 안의 "상담 NPC 챗봇" 화면입니다. 사용자가 걱정을 말하면 짧은 세션 동안 걱정을 살펴보고,
@@ -168,7 +175,7 @@ assets/counseling/knowledge/              승인 CBT 코퍼스(week0~8.json). �
 assets/counseling/glossary.json           용어 이름·별칭(정의는 코퍼스에서 읽음)
 assets/app_guide/app_guide_catalog.json   앱 사용 안내 지식
 assets/npc_images/                        상담사 표정 그림
-backend/app/routers/counseling_respond.py POST /counseling/respond: 시스템 프롬프트(respond_v15), 요청별 JSON 스키마
+backend/app/routers/counseling_respond.py POST /counseling/respond: 시스템 프롬프트(respond_v19), 요청별 JSON 스키마
                                           POST /counseling/pattern-intent: 마지막 발화가 기록 분석 요청인지 분류
 backend/app/routers/counseling_patterns.py GET /counseling/patterns: 최근 28일 일기·알림 집계(계산은 core/counseling_patterns.py)
 backend/app/routers/counseling_realize.py POST /counseling/realize: A의 문장 표현
@@ -189,7 +196,7 @@ tools/demo/                               preflight.sh(시연 전 점검), laten
 | 용어 추가 | `assets/counseling/glossary.json`(이름·별칭만, 정의는 코퍼스 항목 id로 연결) |
 | 기법 추가·승인 | `intervention_registry.dart` + 코퍼스(`tools/cbt_corpus/curated/weekN.json` 수정 후 생성). 1~3주차 승인은 임상 검수 사항 |
 | 종료 요청 인식 | `policy/selectors/closing_decision_selector.dart`(`isExplicitEnd`, `isEndOnly`) |
-| 상담사 표정 | `lib/chatbot/affective/affective_adapter.dart`(`respond`), 그림 배정 `avatar_asset_resolver.dart` |
+| 상담사 표정 | LLM의 `expression`과 `empathic_presentation.dart`, 그림 배정 `avatar_asset_resolver.dart` |
 | 위기 키워드 | `safety_gate.dart` |
 | A의 상담 문장 | `policy/materializers/turn_plan_materializer.dart` |
 | B/A를 쓸 계정 | `policy/rollout/internal_account_allowlist.dart` |
@@ -225,7 +232,28 @@ cd backend/app && PYTHONPATH=. ../.venv/bin/python -m pytest -q tests  # 백엔�
 
 1. `adb logcat -d -s flutter | grep LLM_LED > log.txt` → `python3 tools/demo/latency_breakdown.py log.txt`로
    턴별 그룹(B 직접 / 내용 대체 / 전송 실패 대체), 거절 사유, 요청 상태, 지연을 봅니다.
-2. 대화 원문은 기기 앱 저장소에 있습니다:
+2. 대화 원문은 서버 `counseling_transcripts`에 사용자·세션당 문서 하나로 저장합니다.
+   첫 사용자 발화가 들어오면 문서를 만들고, 이후 멀티턴 대화를 같은 문서의
+   `messages` 배열에 순서대로 누적합니다. 사용자 발화 전의 첫 인사는 제외합니다.
+   조회는 인증 후 `GET /counseling-sessions/{session_id}/transcript`로 합니다.
+   재전송이나 순서가 뒤바뀐 요청이 기존 대화를 줄이거나 덮어쓰지 않도록 검사합니다.
+   통신 실패 시 계정·서버별 기기 전송 대기 기록에 남기고 다음 발화, 화면 이탈,
+   다음 상담 시작 때 재전송합니다. 앱 삭제나 기기 저장 실패 전의 미전송 원문은 복구할 수 없습니다.
+   서버 요약 `counseling_sessions`는 기존처럼 따로 저장합니다.
+   다음 상담에서는 요약과 최근 원문 10세션을 함께 읽습니다. 원문은 세션별 첫 발화와
+   최근 199개 메시지를 조회하고, 현재 주제와 관련된 사용자 발화와 바로 다음 챗봇
+   응답을 최대 3쌍 골라 참고합니다. 챗봇의 제안을 사용자 사실이나 해결 결과로
+   간주하지 않습니다. 요약이 없는 원문도 이전 대화로 참고하며 현재 세션은 제외합니다.
+   최근 10세션 밖의 기록은 매 턴 `POST /counseling-sessions/memory/search`로
+   전체 기간에서 주제어를 검색합니다. 관련성 순으로 요약과 원문을 각각 최대 5세션
+   가져오며, 긴 원문도 일치한 사용자 발화와 바로 다음 응답을 발췌하므로 세션 중간의
+   기록을 찾을 수 있습니다. 동일 주제의 결과는 해당 상담 동안 캐시합니다. 검색이
+   실패하거나 3초를 넘으면 최근 기록으로 상담을 이어갑니다. 현재 검색은 한국어
+   주제어를 비교하므로 표현이 완전히 다른 동의어는 놓칠 수 있습니다.
+   `memory_terms` 색인은 새 저장부터 자동으로 만듭니다. 기존 DB는
+   `backend/.venv/bin/python backend/scripts/backfill_counseling_memory.py`로
+   검색용 주제어를 추가할 수 있습니다. 미처리 기록도 원문을 검색해 호환합니다.
+   기존 기기 JSON 로그도 유지합니다:
    `adb shell run-as com.mindrium.gad_app_team ls app_flutter/logs` (`chat_session_*.json`).
 3. 백엔드 터미널에는 실패 사유(`counseling_respond: fail reason=...`)가 남습니다.
 
@@ -284,7 +312,7 @@ cd backend/app && PYTHONPATH=. ../.venv/bin/python -m pytest -q tests  # 백엔�
 
 1. 백엔드 실행(2.2절 명령). 코드를 바꿨다면 반드시 재시작
 2. 사전 점검과 설치: `DEMO_PASSWORD='<데모 비밀번호>' tools/demo/preflight.sh --install`
-   - 점검 항목: 백엔드 응답, 데모 계정 로그인, 6주차, 과거 상담 기록, 상담 모델 응답(`respond_v15`, OpenAI 키), 기기 연결, 포트 포워딩, B 경로 빌드 설치
+   - 점검 항목: 백엔드 응답, 데모 계정 로그인, 6주차, 과거 상담 기록, 상담 모델 응답(`respond_v19`, OpenAI 키), 기기 연결, 포트 포워딩, B 경로 빌드 설치
    - 모두 `OK`여야 합니다. 무선 디버깅이 다시 붙으면 다시 실행합니다(포워딩을 다시 건다).
 3. 앱에서 데모 계정으로 로그인 → 홈에 "데모 사용자님", 6주차 이완인지 확인
 4. 앱 내 확인(각 1턴). 확인 뒤에는 데모 계정을 다시 초기화하고 앱을 재시작합니다.
@@ -323,3 +351,21 @@ cd backend/app && PYTHONPATH=. ../.venv/bin/python -m pytest -q tests  # 백엔�
 | "Invalid or expired access token" | 로그아웃 후 다시 로그인 |
 | 비밀번호가 맞는데 로그인 실패 | 다시 로그인 시도(포워딩 직후 첫 요청이 실패하는 경우가 있음), 그래도 안 되면 `preflight.sh` |
 | 과거 기록을 회상하지 않는다 | 데모 데이터가 지워짐 → 7.1절 초기화, 앱 재시작 |
+
+### 상담 기록 필드와 근거
+
+`counseling_sessions`는 사용자 발화와 메시지 메타데이터를 규칙으로 읽어 만든다.
+원문은 `counseling_transcripts`에 누적한다. 제거한 필드, 근거 메시지 ID, 기존 DB 정리 방법은
+[상담 기록 저장 기준](counseling/session_storage.md)을 참고한다.
+
+### 상담 자료를 추가하거나 검토할 때
+
+자료 99개와 보충 자료 14개의 범위는 [상담 자료 검토](counseling/knowledge_review.md)에 정리했다.
+출력 JSON을 직접 고치지 않고 `tools/cbt_corpus` 원본을 수정한 뒤 빌드한다. 새 자료는 기법 승인과
+별개이며, AI 요청에 실제로 포함되는지도 확인해야 한다. 서버 프롬프트는 `respond_v19`이다.
+
+### 공감 반응과 8개 표정
+
+표정은 상담 LLM이 본문과 함께 반환한다. [구현 보고](counseling/empathic_avatar.md)에 응답 계약,
+8개 이미지, static/adaptive 모드, 오류 처리와 테스트를 정리했다. 어휘 감지기 중심의
+예전 표정 함수는 현재 화면에 연결하지 않는다. 새 프롬프트는 `respond_v19`이다.

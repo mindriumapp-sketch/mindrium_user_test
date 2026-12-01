@@ -68,6 +68,7 @@ class AffectSignal {
       spike: spike ?? this.spike,
       streak: streak ?? this.streak,
       sud: sud,
+      trajectory: trajectory,
     );
   }
 }
@@ -75,10 +76,26 @@ class AffectSignal {
 /// 상담사가 보일 태도. 사용자의 감정을 그대로 되비추지 않는다.
 enum AvatarExpression {
   neutral,
-  warm,
-  attentive,
-  concerned,
-  encouraging,
+  careful,
+  reassure,
+  sad,
+  surprised,
+  thinking,
+  warmSmile,
+  profile;
+
+  String get id => this == warmSmile ? 'warm_smile' : name;
+
+  static AvatarExpression fromId(Object? value) => values.firstWhere(
+    (expression) => expression.id == value,
+    orElse: () => neutral,
+  );
+
+  // 예전 단계 중심 어댑터의 호환 이름. 모델의 표정 ID로는 사용하지 않는다.
+  static const warm = reassure;
+  static const attentive = thinking;
+  static const concerned = sad;
+  static const encouraging = warmSmile;
 }
 
 /// 표정 전환 정책. 실험에서 값을 바꿀 가능성이 높아 상수 대신 객체로 둔다.

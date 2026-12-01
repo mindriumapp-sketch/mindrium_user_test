@@ -43,7 +43,7 @@ TAG_VOCABULARY = {
     "goal_setting", "habit", "maintenance", "mechanism", "planning", "program",
     "psychoeducation", "relapse_prevention", "relaxation", "self_monitoring",
     "sud", "technique", "thought", "treatment", "values", "worry_group",
-    "cue_controlled",
+    "cue_controlled", "counseling_support",
 }
 
 REQUIRED = ("id", "week", "type", "title", "paragraphs", "tags", "source")
@@ -66,6 +66,25 @@ def load_curated() -> list[dict]:
         payload = json.loads(path.read_text(encoding="utf-8"))
         items.extend(payload["items"])
     return items
+
+
+def apply_editorial_overrides(items: list[dict]) -> None:
+    """교육 화면 원문을 보존하면서 상담용 문구를 별도로 추적한다."""
+    path = Path(__file__).resolve().parent / "editorial_overrides.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not (ROOT / payload["review_source"]).exists():
+        raise SystemExit("상담 문구 편집 근거 문서가 없습니다")
+    by_id = {item["id"]: item for item in items}
+    seen = set()
+    for override in payload["items"]:
+        ident = override["id"]
+        if ident not in by_id or ident in seen or not override.get("reason"):
+            raise SystemExit(f"[{ident}] 편집 대상이 없거나 중복되거나 근거가 없습니다")
+        seen.add(ident)
+        by_id[ident]["paragraphs"] = override["paragraphs"]
+        by_id[ident]["editorial_review"] = {
+            "source": payload["review_source"], "reason": override["reason"],
+        }
 
 
 def validate(items: list[dict]) -> None:
@@ -110,6 +129,16 @@ def validate(items: list[dict]) -> None:
             if not all(k in ex for k in ("text", "label", "rationale")):
                 raise SystemExit(f"[{ident}] example 은 text/label/rationale 이 필요합니다")
 
+        if "counseling_support" in item["tags"]:
+            cues = item.get("retrieval_cues")
+            if item["type"] != "education" or not isinstance(cues, list) or not cues or not all(isinstance(c, str) and c.strip() for c in cues):
+                raise SystemExit(f"[{ident}] 상담 보충 자료는 education이며 검색 단서가 있어야 합니다")
+            if item.get("review_status") != "demo_editorial_review":
+                raise SystemExit(f"[{ident}] 보충 자료의 검토 상태를 명시해야 합니다")
+            for reference in item.get("references", []):
+                if not reference.startswith("https://") and not (ROOT / reference.split("#")[0]).exists():
+                    raise SystemExit(f"[{ident}] 참고한 파일이 없습니다: {reference}")
+
         source = (ROOT / item["source"].split("#")[0])
         if not source.exists():
             raise SystemExit(f"[{ident}] source 파일이 없습니다: {item['source']}")
@@ -123,6 +152,7 @@ def main() -> int:
     items.extend(run_importer("import_relaxation_scripts.py"))
     items.extend(load_curated())
 
+    apply_editorial_overrides(items)
     validate(items)
 
     by_week: dict[int, list[dict]] = defaultdict(list)

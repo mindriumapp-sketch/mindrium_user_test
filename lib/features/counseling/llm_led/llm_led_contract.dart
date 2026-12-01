@@ -14,9 +14,15 @@ import 'package:gad_app_team/features/assistant/app_guide/app_guide_repository.d
 import '../counseling_session_state.dart';
 import '../counseling_state.dart';
 import '../intervention_registry.dart';
+import '../learning_progress.dart';
+import '../counseling_support_context.dart';
+import 'package:gad_app_team/chatbot/affective/affect_signal.dart';
+import 'package:gad_app_team/chatbot/affective/empathic_presentation.dart';
+import '../policy/intervention_eligibility_predicates.dart';
 import '../policy/selectors/closing_decision_selector.dart';
 import 'package:gad_app_team/data/counseling/episode_history.dart';
 import 'package:gad_app_team/data/counseling/previous_session.dart';
+import 'package:gad_app_team/data/counseling/transcript_history.dart';
 import 'term_glossary.dart';
 
 part 'llm_led_context.dart';

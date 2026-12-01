@@ -98,3 +98,94 @@ def test_diary_summary_carries_alternative_thoughts():
     out = DiarySummaryResponse(**_serialize_diary_summary(doc))
     assert out.alternative_thoughts == ["준비한 건 설명할 수 있다"]
     assert DiarySummaryResponse(**_serialize_diary_summary({**doc, "alternative_thoughts": None})).alternative_thoughts == []
+
+
+def test_learning_path_limits_model_choice_to_the_next_learned_technique():
+    body = REQ.model_dump()
+    body['current_week'] = 7
+    body['techniques'] += [
+        {'id': 'week5_confront_avoid_01', 'name': '행동', 'week': 5, 'purpose': '행동 살펴보기'},
+        {'id': 'week7_gain_lose_01', 'name': '손익', 'week': 7, 'purpose': '손익 살펴보기'},
+    ]
+    body['progress'].update({
+        'learning_path': [{'week': 1, 'focus': '불안 반응 이해', 'source_id': 'week1_anxiety_mechanism_01',
+                           'app_fact_id': 'feature:relaxation', 'guidance': '앱에서 배운 불안 반응 이해', 'covered': True}],
+        'next_learning_week': 4,
+        'recommended_intervention': 'week4_alternative_thought_01',
+    })
+    req = CounselingRespondRequest.model_validate(body)
+    intervention = response_format(req)['json_schema']['schema']['properties']['intervention']
+    assert intervention['anyOf'][1]['properties']['id']['enum'] == ['week4_alternative_thought_01']
+    body['progress']['recommended_intervention'] = None
+    body['progress']['intervention_pending'] = 'week5_confront_avoid_01'
+    req = CounselingRespondRequest.model_validate(body)
+    intervention = response_format(req)['json_schema']['schema']['properties']['intervention']
+    assert intervention['anyOf'][1]['properties']['id']['enum'] == ['week5_confront_avoid_01']
+    body['progress']['intervention_pending'] = None
+    req = CounselingRespondRequest.model_validate(body)
+    assert response_format(req)['json_schema']['schema']['properties']['intervention'] == {'type': 'null'}
+
+
+def test_supporting_guidance_is_bounded_and_not_a_new_technique():
+    from routers.counseling_respond import user_prompt
+    card = {'id': 'common_uncertainty_01', 'week': 0, 'title': '불확실성', 'guidance': '확답을 보장하지 않는다.'}
+    data = REQ.model_dump()
+    data['progress']['counseling_guidance'] = [card]
+    req = CounselingRespondRequest.model_validate(data)
+    assert json.loads(user_prompt(req))['progress']['counseling_guidance'] == [card]
+    enum = response_format(req)['json_schema']['schema']['properties']['intervention']['anyOf'][1]['properties']['id']['enum']
+    assert card['id'] not in enum
+    for cards in ([card] * 5, [{**card, 'guidance': 'x' * 901}], [{**card, 'week': 5}]):
+        data['progress']['counseling_guidance'] = cards
+        with pytest.raises(ValidationError):
+            CounselingRespondRequest.model_validate(data)
+
+
+def test_expression_schema_is_exactly_eight_ids_in_the_same_generation():
+    props = response_format(REQ)['json_schema']['schema']['properties']
+    required = response_format(REQ)['json_schema']['schema']['required']
+    assert set(props['expression']['enum']) == {
+        'neutral', 'careful', 'reassure', 'sad', 'surprised', 'thinking', 'warm_smile', 'profile',
+    }
+    assert {'user_emotion', 'emotion_intensity', 'response_intent', 'expression'} <= set(required)
+    assert list(props).index('statement') < list(props).index('expression')
+
+
+@pytest.mark.parametrize('expression', [None, 'invalid', 3, [], {}])
+def test_bad_expression_never_discards_a_valid_reply(expression):
+    result = parse_output(json.dumps({**OK, 'expression': expression}))
+    assert result.expression == 'neutral'
+    assert result.statement == OK['statement']
+
+
+@pytest.mark.parametrize('expression', ['profile', 'surprised', 'warm_smile'])
+def test_high_distress_cannot_use_a_cheerful_face(expression):
+    result = parse_output(json.dumps({**OK, 'expression': expression,
+        'user_emotion': 'sadness', 'emotion_intensity': 'high', 'response_intent': 'empathize'}))
+    assert result.expression == 'sad'
+
+
+def test_same_emotion_can_have_different_faces_by_response_intent():
+    for intent, expression in [('empathize', 'sad'), ('comfort', 'reassure'), ('explore', 'thinking')]:
+        result = parse_output(json.dumps({**OK, 'user_emotion': 'sadness',
+            'response_intent': intent, 'expression': expression}))
+        assert result.expression == expression
+    assert parse_output(json.dumps({**OK, 'expression': 'surprised',
+        'user_emotion': 'joy', 'response_intent': 'positive_surprise'})).expression == 'surprised'
+    assert parse_output(json.dumps({**OK, 'expression': 'surprised',
+        'user_emotion': 'unknown', 'response_intent': 'explore'})).expression == 'neutral'
+
+
+@pytest.mark.parametrize('intent,emotion,expected', [
+    ('clarify', 'anxiety', 'careful'),
+    ('empathize', 'anxiety', 'careful'),
+    ('comfort', 'anxiety', 'reassure'),
+    ('empathize', 'sadness', 'sad'),
+    ('listen', 'neutral', 'neutral'),
+    ('explore', 'anxiety', 'thinking'),
+])
+def test_thinking_is_for_deliberate_reflection_not_every_followup(intent, emotion, expected):
+    result = parse_output(json.dumps({**OK, 'expression': 'thinking',
+        'user_emotion': emotion, 'response_intent': intent}))
+    assert result.expression == expected
+    assert result.statement == OK['statement']

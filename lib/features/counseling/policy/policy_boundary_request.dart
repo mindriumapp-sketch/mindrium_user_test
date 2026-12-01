@@ -297,6 +297,7 @@ class DeterministicPolicyBoundaryBuilder implements PolicyBoundaryBuilder {
       knowledge: request.knowledge,
       hasEffectiveIntervention: effectiveIntervention != null,
       registry: interventionRegistry,
+      userContext: request.userContext,
       episodes: request.userContext?.episodes ?? EpisodeHistory.empty,
     );
 

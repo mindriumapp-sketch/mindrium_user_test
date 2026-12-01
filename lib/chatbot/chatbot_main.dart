@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import 'package:gad_app_team/data/api/api_client.dart';
 import 'package:gad_app_team/data/api/counseling_sessions_api.dart';
+import 'package:gad_app_team/data/api/counseling_transcript_api.dart';
 import 'package:gad_app_team/data/api/diaries_api.dart';
 import 'package:gad_app_team/data/api/relaxation_api.dart';
 import 'package:gad_app_team/data/api/worry_groups_api.dart';
@@ -42,10 +43,10 @@ import 'package:gad_app_team/features/counseling/mock_llm_service.dart';
 import 'package:gad_app_team/features/counseling/safety_gate.dart';
 
 import 'affective/affect_signal.dart';
-import 'affective/affect_signal_detector.dart';
-import 'affective/affective_adapter.dart';
 import 'affective/avatar_asset_resolver.dart';
 import 'affective/avatar_selector.dart';
+import 'affective/empathic_presentation.dart';
+import 'ui/counselor_avatar.dart';
 import 'services/speech_output_service.dart';
 import 'ui/chat_bubble.dart';
 
@@ -72,6 +73,8 @@ class ChatPage extends StatefulWidget {
   final LlmService? llm;
   final MindriumDataSource? dataSource;
   final SpeechOutputService? speechOutput;
+  final AvatarMode? avatarMode;
+  final CounselingRespondApi? respondApi;
 
   /// 생략하면 UserProvider 의 현재 주차를 쓴다.
   final int? currentWeek;
@@ -83,6 +86,8 @@ class ChatPage extends StatefulWidget {
     this.llm,
     this.dataSource,
     this.speechOutput,
+    this.avatarMode,
+    this.respondApi,
     this.currentWeek,
   });
 
@@ -120,11 +125,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   // ===== Affect =====
   // 표정 결정은 전부 affective/ 로 옮겼다. 화면은 결과를 그리기만 한다.
-  static const AffectSignalDetector _detector = AffectSignalDetector();
-  static const AffectiveAdapter _adapter = AffectiveAdapter();
   final AvatarSelector _avatarSelector = AvatarSelector();
 
-  AffectSignal? _lastSignal;
+  AvatarMode get _avatarMode => widget.avatarMode ?? AvatarMode.configured;
+  Timer? _avatarWaitTimeout;
+  int _avatarEpoch = 0;
+  bool _isSending = false;
+  bool _avatarsPreloaded = false;
 
   // ===== Services =====
   late final CounselingProvider _provider;
@@ -132,7 +139,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   /// 이미 음성으로 읽은 assistant 메시지. 같은 문장을 두 번 읽지 않기 위해 쓴다.
   final Set<String> _spokenMessageIds = {};
-  final Map<String, String> _messageAvatars = {};
 
   // ===== Chat State =====
   final TextEditingController _controller = TextEditingController();
@@ -173,7 +179,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   bool _sessionOpen = true;
 
   // ===== Emotion Avatars =====
-  late String _currentAvatar = _avatarSelector.asset;
+  late String _currentAvatar = _avatarSelector.update(
+    _avatarMode == AvatarMode.static ? AvatarExpression.neutral : AvatarExpression.profile,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_avatarsPreloaded) return;
+    _avatarsPreloaded = true;
+    for (final asset in AvatarAssetResolver.allAssets) {
+      unawaited(precacheImage(AssetImage(asset), context, onError: (_, stack) {}));
+    }
+  }
 
   @override
   void initState() {
@@ -207,6 +225,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         context.read<UserProvider>().currentWeek.clamp(1, 8);
 
     CounselingSessionsApi? sessionsApi;
+    CounselingTranscriptApi? transcriptApi;
     MindriumContextBuilder? contextBuilder;
     final injected = widget.dataSource;
     if (injected != null) {
@@ -216,6 +235,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       try {
         final client = ApiClient(tokens: TokenStorage());
         sessionsApi = CounselingSessionsApi(client);
+        transcriptApi = CounselingTranscriptApi(
+          client, userId: context.read<UserProvider>().userId,
+        );
         contextBuilder = MindriumContextBuilder(
           loadPatterns: CounselingPatternsApi(client).fetch,
           dataSource: ApiMindriumDataSource(
@@ -279,13 +301,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       currentWeek: week,
       contextBuilder: contextBuilder,
       sessionsApi: sessionsApi,
+      transcriptApi: transcriptApi,
       llmLedApi: llmLedApi,
-      patternIntentApi: llmLedApi == null ? null : DioCounselingPatternIntentApi(ApiClient(tokens: TokenStorage())),
+      patternIntentApi: llmLedApi == null || widget.respondApi != null ? null : DioCounselingPatternIntentApi(ApiClient(tokens: TokenStorage())),
       harness: harness,
     );
   }
 
   CounselingRespondApi? _llmLedApi() {
+    if (widget.respondApi != null) return widget.respondApi;
     if (!_llmLedEnabled || widget.llm != null) return null;
     if (!isInternalAccountEmail(context.read<UserProvider>().userEmail)) return null;
     return DioCounselingRespondApi(ApiClient(tokens: TokenStorage()));
@@ -293,10 +317,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   void _handleProviderChanged() {
     if (!mounted) return;
-    for (final message in _provider.messages.where(
-      (message) => !message.isUser,
-    )) {
-      _messageAvatars.putIfAbsent(message.id, () => _currentAvatar);
+    if (_provider.messages.isNotEmpty &&
+        !_provider.messages.last.isUser) {
+      _cancelAvatarWait();
+      _currentAvatar = _avatarSelector.update(
+        _avatarMode == AvatarMode.static ? AvatarExpression.neutral
+            : _provider.avatarExpressionForMessage(_provider.messages.last.id),
+      );
     }
     setState(() {});
     _jumpToBottom();
@@ -523,30 +550,28 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     });
   }
 
-  Widget _buildAiProfileFor(String assetPath) {
-    return CircleAvatar(
-      radius: 32,
-      backgroundImage: AssetImage(assetPath),
-      backgroundColor: Colors.transparent,
-    );
-  }
+  Widget _buildAiProfileFor(String assetPath) => CounselorAvatar(
+    assetPath: _avatarMode == AvatarMode.static
+        ? const AvatarAssetResolver().defaultAsset : assetPath,
+  );
 
   // ===== 사용자 데이터 열기 =====
   /// 세션 재시작. 대화 상태는 provider 가 갖고 있으므로 여기서는 표시만 되돌린다.
   Future<void> _restartSession() async {
-    if (_provider.isGenerating) return;
+    if (_provider.isGenerating || _isSending) return;
+    _avatarEpoch++;
+    _cancelAvatarWait();
 
     await _speechOutput.stop();
     _spokenMessageIds.clear();
-    _messageAvatars.clear();
     _notices.clear();
     _closingHintShown = false;
     // Reset the face before the new session's greeting is drawn, so the
     // greeting never carries the last session's expression.
     _avatarSelector.reset();
-    _lastSignal = null;
-    _currentAvatar = _avatarSelector.asset;
-
+    _currentAvatar = _avatarSelector.update(
+      _avatarMode == AvatarMode.static ? AvatarExpression.neutral : AvatarExpression.profile,
+    );
     await _provider.reset();
     if (!mounted) return;
 
@@ -563,66 +588,68 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Future<void> _send() async {
     _userGestured = true;
     if (!_sessionOpen) return;
-
     final text = _controller.text.trim();
-    if (text.isEmpty || _provider.isGenerating) return;
-
-    await _speechOutput.stop();
-
-    setState(_controller.clear);
-    _appendJsonLogMessage(role: 'user', text: text);
-    // 첫 박자: 듣는 얼굴. 사용자 정서 단서는 지금 읽어 두고, 표정은 답이 확정될 때 정한다.
-    final signal = _readSignal(text);
-    setState(() => _currentAvatar = _avatarSelector.update(_adapter.listening()));
-    _jumpToBottom();
-
-    await _provider.sendMessage(text);
-    if (!mounted) return;
-    // 두 번째 박자: 최종 응답이 확정된 순간, 말풍선·음성과 함께 바뀐다.
-    _applyResponseAvatar(signal);
-
-    final latest = _provider.messages.isEmpty ? null : _provider.messages.last;
-    if (latest != null && !latest.isUser) {
-      // The reply bubble was first drawn before this expression was chosen;
-      // give it the expression of this reply, not the previous one.
-      _messageAvatars[latest.id] = _currentAvatar;
-      _appendJsonLogMessage(role: 'ai', text: latest.text);
-    }
-
-    setState(() {});
-    _jumpToBottom();
-
-    if (!_closingHintShown && _provider.isSessionFinalized) {
-      _closingHintShown = true;
-      _appendNotice(
-        '오늘 상담은 여기까지예요. 새로운 주제로 다시 이야기하고 싶다면 오른쪽 위 새로고침 버튼을 눌러주세요.',
+    if (text.isEmpty || _provider.isGenerating || _isSending) return;
+    final epoch = ++_avatarEpoch;
+    _isSending = true;
+    try {
+      await _speechOutput.stop();
+      if (!mounted || epoch != _avatarEpoch) return;
+      setState(_controller.clear);
+      _appendJsonLogMessage(role: 'user', text: text);
+      _startAvatarWait(epoch);
+      _jumpToBottom();
+      await _provider.sendMessage(text);
+      if (!mounted || epoch != _avatarEpoch) return;
+      _cancelAvatarWait();
+      _currentAvatar = _avatarSelector.update(
+        _avatarMode == AvatarMode.static ? AvatarExpression.neutral : _provider.lastAvatarExpression,
       );
+      final latest = _provider.messages.isEmpty ? null : _provider.messages.last;
+      if (latest != null && !latest.isUser) {
+        _appendJsonLogMessage(role: 'ai', text: latest.text);
+      }
+      setState(() {});
+      _jumpToBottom();
+      if (!_closingHintShown && _provider.isSessionFinalized) {
+        _closingHintShown = true;
+        _appendNotice('오늘 상담은 여기까지예요. 새로운 주제로 다시 이야기하고 싶다면 오른쪽 위 새로고침 버튼을 눌러주세요.');
+      }
+      _isSending = false;
+      setState(() {});
+      await _speakLatestAssistantMessage();
+    } catch (_) {
+      if (mounted && epoch == _avatarEpoch) {
+        _currentAvatar = _avatarSelector.update(AvatarExpression.neutral);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('답변을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')),
+        );
+      }
+    } finally {
+      if (epoch == _avatarEpoch) {
+        _cancelAvatarWait();
+        _isSending = false;
+        if (mounted) setState(() {});
+      }
     }
-
-    await _speakLatestAssistantMessage();
   }
 
-  /// 사용자가 방금 한 말에서 정서 단서를 읽는다(상담자 응답이 아니다).
-  AffectSignal _readSignal(String userMessage) {
-    final signal = _detector.detect(
-      userMessage: userMessage,
-      recentSud: _provider.userContext?.recentSud?.latest,
-      previous: _lastSignal,
-    );
-    _lastSignal = signal;
-    return signal;
+  void _startAvatarWait(int epoch) {
+    _cancelAvatarWait();
+    if (_avatarMode == AvatarMode.static) return;
+    // 생성 상태는 이전 감정 표정과 구분해 즉시 thinking으로 표시한다.
+    // 최종 답변의 표정은 Provider의 메시지별 확정 값을 별도로 읽는다.
+    setState(() => _currentAvatar = _avatarSelector.update(AvatarExpression.thinking));
+    _avatarWaitTimeout = Timer(const Duration(seconds: 12), () {
+      if (mounted && epoch == _avatarEpoch && _provider.isAwaitingAssistant) {
+        setState(() => _currentAvatar = _avatarSelector.update(AvatarExpression.neutral));
+      }
+    });
   }
 
-  /// 두 박자 표정의 두 번째 박자: 사용자 정서 단서 × 실제로 나간 응답의 행동.
-  void _applyResponseAvatar(AffectSignal signal) {
-    final expression = _adapter.respond(
-      signal: signal,
-      move: _provider.lastResponseMove,
-      state: _provider.state,
-      safetyLevel: _provider.lastSafetyLevel,
-      replyText: _provider.messages.isEmpty || _provider.messages.last.isUser ? null : _provider.messages.last.text,
-    );
-    _currentAvatar = _avatarSelector.update(expression);
+  void _cancelAvatarWait() {
+    _avatarWaitTimeout?.cancel();
+    _avatarWaitTimeout = null;
   }
 
   void _appendNotice(String message) {
@@ -635,8 +662,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     // 상담 상태의 유일한 출처는 provider 다.
-    final loading = _provider.isGenerating || !_provider.isReady;
-    final showingGenerationBubble = _provider.isGenerating;
+    final loading = _isSending || _provider.isGenerating || !_provider.isReady;
+    final showingGenerationBubble = _provider.isAwaitingAssistant;
     final messages = _provider.messages;
 
     return Scaffold(
@@ -719,11 +746,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
                   final message = messages[i];
                   final isAi = !message.isUser;
-                  // 마지막 상담자 메시지에만 현재 표정을 쓴다.
+                  // 대기 표정이 아니라 이 답변에 확정된 표정을 표시한다.
                   final avatar =
                       isAi
-                          ? (_messageAvatars[message.id] ??
-                              const AvatarAssetResolver().defaultAsset)
+                          ? const AvatarAssetResolver().resolve(
+                              _provider.avatarExpressionForMessage(message.id),
+                            )
                           : const AvatarAssetResolver().defaultAsset;
 
                   // harness 가 추천한 활동만 나타난다. UI 가 만들지 않는다.
@@ -838,6 +866,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _avatarEpoch++;
+    _cancelAvatarWait();
     WidgetsBinding.instance.removeObserver(this);
     // dispose에서는 await할 수 없으므로 먼저 저장을 시작한다. Provider의 저장
     // queue와 서버 upsert가 pause/back/closing 경합을 안전하게 정리한다.

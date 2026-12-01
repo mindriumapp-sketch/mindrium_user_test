@@ -24,6 +24,8 @@ class LlmLedContext {
   /// This turn's user message (for affirmation / example-request checks).
   final String userMessage;
   final bool patternAnalysisRequested;
+  final bool usesLearningProgression;
+  final String? nextInterventionId;
 
   /// The last two assistant replies (for repeated-reply checks).
   final List<String> recentReplies;
@@ -49,6 +51,8 @@ class LlmLedContext {
     this.newTopic = false,
     this.userMessage = '',
     this.patternAnalysisRequested = false,
+    this.usesLearningProgression = false,
+    this.nextInterventionId,
     this.recentReplies = const [],
   });
 
@@ -66,10 +70,7 @@ class LlmLedContext {
     final messages = session.messages;
     final round = UserThoughtExtractor.currentRound(messages);
     final lastAssistant = messages.reversed.where((m) => !m.isUser).firstOrNull;
-    final pending =
-        lastAssistant?.interventionStep == InterventionStep.prompt
-            ? lastAssistant!.referencedCbtIds.firstOrNull
-            : null;
+    final pending = InterventionProgressTracker.pendingPromptTechniqueId(messages);
 
     // conversation: the last 11 messages plus this user message (12 max)
     final conversation = [
@@ -113,11 +114,30 @@ class LlmLedContext {
       }
     }
 
-    for (final e in (ctx?.episodes.episodes ?? const [])
-        .where((e) => e.isCompleted)
-        .take(5)) {
+    if (!optedOut && !CounselingPatterns.rejectsAnalysis(userMessage)) {
+      for (final excerpt in (ctx?.transcripts ?? TranscriptHistory.empty).relevant(userMessage)) {
+        facts.add({
+          'id': excerpt.factId,
+          'kind': 'past_conversation',
+          'text': excerpt.factText,
+        });
+      }
+    }
+
+    final episodeTopics = TranscriptHistory.queryTopics(userMessage);
+    final rankedEpisodes = (ctx?.episodes.episodes ?? const <PreviousSession>[])
+        .where((episode) => episode.isCompleted).toList();
+    int episodeScore(PreviousSession episode) => EpisodeHistory.topicKeys(
+      '${episode.coreThought ?? ''} ${episode.mainConcern ?? ''} ${episode.alternativeThought ?? ''}',
+    ).intersection(episodeTopics).length;
+    rankedEpisodes.sort((a, b) {
+      final score = episodeScore(b).compareTo(episodeScore(a));
+      if (score != 0) return score;
+      return (b.endedAt ?? DateTime(1970)).compareTo(a.endedAt ?? DateTime(1970));
+    });
+    for (final e in rankedEpisodes.take(5)) {
       final alt =
-          e.interventionOutcome == 'credited' ? e.alternativeThought : null;
+          e.hasGroundedAlternative ? e.alternativeThought : null;
       final core = e.coreThought ?? e.mainConcern;
       if (core == null) continue;
       facts.add({
@@ -164,11 +184,26 @@ class LlmLedContext {
         'week': p.week,
         'purpose': _clip(item.paragraphs.firstOrNull ?? item.title, 600),
         'question_guide': _clip(
-          item.paragraphs.length > 1 ? item.paragraphs[1] : '',
+          item.paragraphs.skip(1).join('\n'),
           600,
         ),
       });
     }
+
+    final learning = CounselingLearningProgress.build(
+      currentWeek: session.currentWeek, round: round, userMessage: userMessage, knowledge: knowledge,
+    );
+    final nextTechnique = pending ?? InterventionCandidateResolver.resolve(
+      currentWeek: session.currentWeek,
+      userMessage: userMessage,
+      recentMessages: round,
+      knowledge: [for (final policy in registry.policiesUpTo(session.currentWeek))
+        if (knowledge.getById(policy.requiredId) != null) knowledge.getById(policy.requiredId)!],
+      hasEffectiveIntervention: ctx?.effectiveInterventions.isNotEmpty ?? false,
+      registry: registry,
+      userContext: ctx,
+      episodes: ctx?.episodes ?? EpisodeHistory.empty,
+    )?.policy.requiredId;
 
     // app catalog: each feature with its navigation path(s), plus the
     // how-to manual. Screens and paths are folded into the feature text so
@@ -218,7 +253,23 @@ class LlmLedContext {
       userMessage: userMessage,
       round: round,
       episodes: ctx?.episodes ?? EpisodeHistory.empty,
+      transcripts: optedOut ? TranscriptHistory.empty : ctx?.transcripts ?? TranscriptHistory.empty,
     );
+    if (recall != null) {
+      var fact = facts.where((f) => f['id'] == recall.factId).firstOrNull;
+      if (fact == null) {
+        final episode = rankedEpisodes.where((e) => 'session:${e.sessionId}' == recall.factId).firstOrNull;
+        if (episode != null) {
+          final core = episode.coreThought ?? episode.mainConcern;
+          final alt = episode.hasGroundedAlternative ? episode.alternativeThought : null;
+          if (core != null) fact = {'id': recall.factId, 'kind': 'past_episode', 'text': _clip('걱정: $core${alt == null ? '' : ' / 그때 정리한 생각: $alt'}', 600)};
+        }
+      }
+      if (fact != null) {
+        facts.removeWhere((f) => f['id'] == recall.factId);
+        facts.insert(0, fact);
+      }
+    }
     final askedGoals = {
       for (final m in round)
         if (!m.isUser && m.dialogueGoalId != null) m.dialogueGoalId!,
@@ -255,6 +306,15 @@ class LlmLedContext {
     final exploreClosed =
         (roundWorry != null && exploratory >= 3) || exploratory >= 5;
     final progress = {
+      'counseling_guidance': CounselingSupportContext.build(
+        knowledge: knowledge,
+        currentWeek: session.currentWeek,
+        userMessage: userMessage,
+        recentMessages: round,
+      ),
+      'learning_path': learning.steps,
+      'next_learning_week': learning.nextWeek,
+      'recommended_intervention': nextTechnique,
       'explore_closed': exploreClosed,
       'exploratory_questions': exploratory,
       'concern_identified':
@@ -265,7 +325,7 @@ class LlmLedContext {
       'thought_identified': roundWorry != null,
       'evidence_explored': askedGoals.contains('evidence'),
       'alternative_explored': askedGoals.contains('alternative'),
-      'intervention_available': types.isNotEmpty,
+      'intervention_available': nextTechnique != null,
       'intervention_completed': round.any(
         (m) => !m.isUser && m.interventionStep == InterventionStep.integration,
       ),
@@ -305,6 +365,8 @@ class LlmLedContext {
       appFactIds: appFacts.take(60).map((f) => f['id']!).toSet(),
       appNames: appNames.where((n) => n.trim().length >= 2).toList(),
       pendingInterventionId: pending,
+      usesLearningProgression: true,
+      nextInterventionId: nextTechnique,
       closingProposed: lastAssistant?.closingStep == ClosingStep.proposed,
       recentQuestions: recentQuestions,
       termRequest: termRequest,
@@ -333,11 +395,13 @@ class RecallRequest {
   final String factId;
   final String worry;
   final String? alternative;
+  final bool fromTranscript;
 
   const RecallRequest({
     required this.factId,
     required this.worry,
     this.alternative,
+    this.fromTranscript = false,
   });
 
   static final RegExp _pastCue = RegExp(
@@ -348,14 +412,14 @@ class RecallRequest {
     required String userMessage,
     required List<CounselingMessage> round,
     required EpisodeHistory episodes,
+    TranscriptHistory transcripts = TranscriptHistory.empty,
   }) {
-    if (episodes.isEmpty || !_pastCue.hasMatch(userMessage)) return null;
+    if (!_pastCue.hasMatch(userMessage) && !TranscriptHistory.pastCue.hasMatch(userMessage)) return null;
     final topics = {
       ...EpisodeHistory.topicKeys(userMessage),
       for (final m in round)
         if (m.isUser) ...EpisodeHistory.topicKeys(m.text),
     };
-    if (topics.isEmpty) return null;
     // The episode sharing the most topic words wins; a credited alternative
     // breaks ties (device check: a stray shared word must not beat the
     // episode that is actually about the same thing).
@@ -370,8 +434,7 @@ class RecallRequest {
       final overlap = past.intersection(topics).length;
       if (overlap == 0) continue;
       final hasAlt =
-          e.interventionOutcome == 'credited' &&
-          (e.alternativeThought?.trim().isNotEmpty ?? false);
+          e.hasGroundedAlternative;
       final score = overlap * 2 + (hasAlt ? 1 : 0);
       if (score > bestScore) {
         best = e;
@@ -379,12 +442,20 @@ class RecallRequest {
       }
     }
     final worry = best?.coreThought ?? best?.mainConcern;
-    if (best == null || worry == null) return null;
+    if (best == null || worry == null) {
+      final excerpt = transcripts.relevant(userMessage).firstOrNull;
+      if (excerpt == null) return null;
+      return RecallRequest(
+        factId: excerpt.factId,
+        worry: _clip(excerpt.userMessage.text, 400),
+        fromTranscript: true,
+      );
+    }
     return RecallRequest(
       factId: 'session:${best.sessionId}',
       worry: worry,
       alternative:
-          best.interventionOutcome == 'credited'
+          best.hasGroundedAlternative
               ? best.alternativeThought?.trim()
               : null,
     );
@@ -398,7 +469,9 @@ class RecallRequest {
 
   /// The recall in code's words, from the stored record only.
   String get sentence =>
-      alternative != null
+      fromTranscript
+          ? '이전 대화에서 $worry라고 말씀하셨어요.'
+          : alternative != null
           ? "지난번에도 '$worry'라는 걱정을 이야기하셨어요. 그때 '$alternative'라고 정리해 보셨죠."
           : "지난번에도 '$worry'라는 걱정을 이야기하셨어요.";
 

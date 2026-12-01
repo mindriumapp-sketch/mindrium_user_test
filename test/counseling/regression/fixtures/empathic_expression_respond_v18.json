@@ -1,0 +1,72 @@
+{
+  "note": "2026-12-01 실제 모델의 합성 입력 응답. 개인 기록을 사용하지 않음. 고정된 정답이나 임상 평가가 아닌 계약 회귀 사례.",
+  "prompt_version": "respond_v18",
+  "cases": [
+    {
+      "case": "comfort",
+      "input": "요즘 외로워요. 지금은 해결 방법을 찾기보다 제 마음을 알아주고 위로해 주셨으면 좋겠어요.",
+      "output": {
+        "user_emotion": "loneliness",
+        "emotion_intensity": "moderate",
+        "response_intent": "comfort",
+        "expression": "reassure",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "reflect_emotion",
+          "listen"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "요즘 외로움이 크시군요. 해결책을 찾기보다 지금 그 마음을 알아주고 위로받고 싶으신 마음을 존중할게요. 혼자 견디는 듯한 시간이 참 쓸쓸하게 느껴질 수 있어요.",
+        "question": null
+      }
+    },
+    {
+      "case": "explore",
+      "input": "불안한 마음은 있지만 지금은 어떤 선택을 할지 여러 방향을 함께 생각해 보고 싶어요.",
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "low",
+        "response_intent": "explore",
+        "expression": "thinking",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "open_question"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "불안한 마음을 안고도 선택지를 여러 방향으로 살펴보고 싶으시군요. 함께 차분히 정리해 볼게요.",
+        "question": "지금 고민 중인 선택은 무엇인가요?"
+      }
+    },
+    {
+      "case": "unexpected_good",
+      "input": "기대하지 않았는데 면접에 합격했어요! 이렇게 좋은 소식이 올 줄 몰라서 믿기지 않아요.",
+      "output": {
+        "user_emotion": "joy",
+        "emotion_intensity": "moderate",
+        "response_intent": "positive_surprise",
+        "expression": "surprised",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "기대하지 못했던 면접 합격 소식이라 더 믿기지 않고 기쁘시겠어요. 정말 반가운 소식이네요!",
+        "question": null
+      }
+    }
+  ]
+}

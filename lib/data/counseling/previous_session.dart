@@ -11,20 +11,16 @@ class PreviousSession {
   final String? mainConcern;
   final String? coreThought;
 
-  /// coreThought 가 어디서 나왔는지. 'current_utterance' | 'recent_message' | 'diary'
-  final String? coreThoughtSource;
-
   final String? alternativeThought;
   final String? interventionUsed;
-  final String? activityRecommended;
   final String? unfinishedIssue;
 
-  /// 기법 답이 어떻게 받아들여졌는지. 'credited'(기법 성과로 인정) |
+  /// 기법 답이 어떻게 받아들여졌는지. 'credited'(기법 질문에 맞는 답으로 인정) |
   /// 'acknowledged'(저정보·중립 답으로만 받아 줌) | null(기법 없음 또는 이전 기록).
   final String? interventionOutcome;
-  final int? sudEnd;
   final List<String> provenanceIds;
   final DateTime? endedAt;
+  final Map<String, String> evidenceMessageIds;
 
   const PreviousSession({
     required this.sessionId,
@@ -32,18 +28,19 @@ class PreviousSession {
     required this.completionStatus,
     this.mainConcern,
     this.coreThought,
-    this.coreThoughtSource,
     this.alternativeThought,
     this.interventionUsed,
-    this.activityRecommended,
     this.unfinishedIssue,
     this.interventionOutcome,
-    this.sudEnd,
     this.provenanceIds = const [],
     this.endedAt,
+    this.evidenceMessageIds = const {},
   });
 
   bool get isCompleted => completionStatus == 'completed';
+
+  bool get hasGroundedAlternative => (alternativeThought?.trim().isNotEmpty ?? false) &&
+      ((evidenceMessageIds.containsKey('alternative_thought') && evidenceMessageIds.containsKey('alternative_thought_review')) || interventionOutcome == 'credited');
 
   factory PreviousSession.fromJson(Map<String, dynamic> json) {
     return PreviousSession(
@@ -52,17 +49,15 @@ class PreviousSession {
       completionStatus: (json['completion_status'] ?? '').toString(),
       mainConcern: json['main_concern'] as String?,
       coreThought: json['core_thought'] as String?,
-      coreThoughtSource: json['core_thought_source'] as String?,
       alternativeThought: json['alternative_thought'] as String?,
       interventionUsed: json['intervention_used'] as String?,
-      activityRecommended: json['activity_recommended'] as String?,
       unfinishedIssue: json['unfinished_issue'] as String?,
       interventionOutcome: json['intervention_outcome'] as String?,
-      sudEnd: (json['sud_end'] as num?)?.toInt(),
       provenanceIds:
           (json['provenance_ids'] as List?)?.whereType<String>().toList() ??
           const [],
       endedAt: DateTime.tryParse((json['ended_at'] ?? '').toString()),
+      evidenceMessageIds: Map<String, String>.from(json['evidence_message_ids'] as Map? ?? const {}),
     );
   }
 }

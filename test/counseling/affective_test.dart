@@ -198,7 +198,7 @@ void main() {
     expect(first, second);
   });
 
-  test('T48 다섯 표정 모두 유효한 이미지 경로를 갖는다', () {
+  test('T48 여덟 표정 모두 유효한 이미지 경로를 갖는다', () {
     for (final expression in AvatarExpression.values) {
       final asset = resolver.resolve(expression);
       expect(asset, startsWith('assets/npc_images/'));
@@ -227,9 +227,10 @@ void main() {
     }
   });
 
-  test('T49 쓰지 않는 이미지는 명시적으로 표시되어 있다', () {
+  test('T49 제공된 8개 이미지를 모두 표정으로 사용한다', () {
     // 놀람 표정은 상담사 태도로 쓰지 않는다. 누락이 아니라 의도적 제외임을 남긴다.
-    expect(AvatarAssetResolver.unusedAssets, isNotEmpty);
+    expect(AvatarAssetResolver.unusedAssets, isEmpty);
+    expect(AvatarAssetResolver.variants.length, 8);
     for (final asset in AvatarAssetResolver.unusedAssets) {
       expect(File(asset).existsSync(), isTrue);
       final used = AvatarAssetResolver.variants.values.expand((e) => e);

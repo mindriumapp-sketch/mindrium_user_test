@@ -37,8 +37,8 @@ void main() {
   group('holdout v4 result (recorded failure; the gate is not met)', () {
     for (final metric in flowGateMetrics) {
       test(metric, () {
-        expect(result.metrics.counts[metric], firstRun[metric] ?? 0,
-            reason: 'holdout v4 changed; update the record deliberately.\n'
+        expect(result.metrics.counts[metric], lessThanOrEqualTo(firstRun[metric] ?? 0),
+            reason: 'holdout v4 must not exceed the recorded failures.\n'
                 '${result.metrics.failures[metric]?.join('\n')}');
       });
     }

@@ -202,6 +202,27 @@ class UserThoughtExtractor {
     return null;
   }
 
+  /// 저장할 핵심 생각은 첫 기법·성찰 질문·종료 이전에서만 고른다.
+  /// LLM 경로에 dialogueGoalId가 없어도 기법 이후의 답이 원래 걱정을 대체하지 않는다.
+  static String? storedWorryThought(List<CounselingMessage> messages) {
+    final content = semanticContent(messages);
+    final boundary = content.indexWhere(
+      (m) => !m.isUser &&
+          (m.dialogueGoalId != null ||
+           m.interventionStep != null ||
+           m.closingStep != null),
+    );
+    final candidates = boundary < 0 ? content : content.sublist(0, boundary);
+    for (final message in candidates.reversed) {
+      if (!message.isUser) continue;
+      final sentence = thoughtSentence(message.text.trim());
+      if (targetEligibility(sentence) == TargetEligibility.worryThought) {
+        return sentence;
+      }
+    }
+    return null;
+  }
+
   /// Phase 13.8 (P2): whether a user utterance carries no content to work
   /// with — a bare number, a filler, or "I don't know" in any register
   /// ("잘 모르겠어", "몰라요", "모르겠다니까"). Judged on the whole utterance:
@@ -215,6 +236,13 @@ class UserThoughtExtractor {
     if (RegExp(
       r'^(네|넵|응|웅|어|음+|아니요?|맞아요?|(잘)?모르겠(어|어요|네|네요|다니까|다고|는데)|'
       r'(잘)?몰라(요)?|그냥(요)?|글쎄(요)?|딱히(요)?)$',
+    ).hasMatch(compact)) {
+      return true;
+    }
+    // 앞선 말을 가리키는 동의만으로는 독립적인 걱정 내용을 알 수 없다.
+    if (RegExp(
+      r'^(?:네|넵|응)?(?:그런|그럴)(?:것|거)?(?:인)?같(아|아요|습니다|네요|네|다)$|'
+      r'^(?:네|응)?그렇게생각(해|해요|합니다)$',
     ).hasMatch(compact)) {
       return true;
     }

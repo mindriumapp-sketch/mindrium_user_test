@@ -1,3 +1,4 @@
+import 'package:gad_app_team/features/counseling/intervention_registry.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,12 @@ CbtKnowledgeItem _cbtItem({
   source: 'test',
   conversationalGuidanceAvailable: guidance,
 );
+
+List<CounselingMessage> _coveredBefore(int week) => [
+  for (final policy in const ApprovedInterventionRegistry().policiesUpTo(week - 1))
+    CounselingMessage(id: 'covered-${policy.week}', role: 'assistant', text: '앞선 단계를 살펴봤어요.',
+      createdAt: DateTime(2026), referencedCbtIds: [policy.requiredId], interventionStep: InterventionStep.integration),
+];
 
 void main() {
   const planner = DeterministicReflectTurnPlanner();
@@ -1049,6 +1056,7 @@ void main() {
         session: CounselingSessionState(
           sessionId: 'p4e3d',
           currentWeek: 6,
+          messages: _coveredBefore(6),
           state: CounselingState.intervention,
         ),
         userMessage: '발표 때 질문을 피하려고 원고만 계속 봐요.',
@@ -1203,6 +1211,7 @@ void main() {
         session: CounselingSessionState(
           sessionId: 'p4e4d',
           currentWeek: 7,
+          messages: _coveredBefore(7),
           state: CounselingState.intervention,
         ),
         userMessage: '발표에서 질문을 피하려고 원고만 계속 봐요.',
@@ -1377,6 +1386,7 @@ void main() {
         session: CounselingSessionState(
           sessionId: 'p4e5d',
           currentWeek: 8,
+          messages: _coveredBefore(8),
           state: CounselingState.intervention,
         ),
         userMessage: '발표 전에 천천히 호흡하는 방법이 도움이 됐어요.',

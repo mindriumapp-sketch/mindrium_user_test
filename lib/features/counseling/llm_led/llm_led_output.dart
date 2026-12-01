@@ -2,6 +2,7 @@ part of 'llm_led_contract.dart';
 
 /// The model's answer (backend `output`).
 class LlmLedOutput {
+  final AvatarExpression expression;
   final String domain;
   final List<String> moves;
   final String? interventionId;
@@ -17,6 +18,7 @@ class LlmLedOutput {
   String get text => question == null ? statement : '$statement $question';
 
   const LlmLedOutput({
+    this.expression = AvatarExpression.neutral,
     required this.domain,
     required this.moves,
     required this.interventionId,
@@ -57,6 +59,7 @@ class LlmLedOutput {
     }
     final q = (question as String?)?.trim();
     return LlmLedOutput(
+      expression: EmpathicPresentation.fromJson(json),
       domain: json['domain'] as String,
       moves: moves.cast<String>(),
       interventionId: iv == null ? null : (iv as Map)['id'] as String,

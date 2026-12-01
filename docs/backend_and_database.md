@@ -391,28 +391,27 @@ created_at, updated_at
 
 ### `counseling_sessions`
 
-상담 transcript나 prompt를 저장하지 않고, 다음 세션에 필요한 구조화 요약만 저장한다.
+다음 상담에서 기억을 찾는 데 쓰는 구조화된 기록이다. 대화 원문은 별도
+`counseling_transcripts`에 세션별로 누적한다. 값의 근거와 제거한 필드는
+[상담 기록 저장 기준](counseling/session_storage.md)에 설명되어 있다.
 
 ```text
 user_id, session_id, week
 completion_status: completed | interrupted
-final_state?, safety_level?
-main_concern?, core_thought?, core_thought_source?
-alternative_thought?, affect?
-sud_start?, sud_end?
-intervention_used?, activity_recommended?, unfinished_issue?
-intervention_outcome?: credited | acknowledged   # 기법 답이 성과로 인정됐는지
-provenance_ids[], turn_count
-started_at, ended_at, created_at, updated_at
+main_concern?, core_thought?, alternative_thought?
+intervention_used?, intervention_outcome?: credited | acknowledged
+provenance_ids?, evidence_message_ids?
+ended_at, created_at, updated_at, memory_terms
 ```
 
-`PUT /counseling-sessions/{session_id}`는 같은 사용자와 session ID를 upsert한다. 이미
-`completed`인 문서는 뒤늦은 `interrupted` snapshot으로 내리지 않는다.
-`GET /counseling-sessions`는 최신 종료 시각 순이며 status filter와 limit(최대 20)을 지원한다.
-앱은 시작할 때 최근 10건을 읽어 개인화에 쓴다.
+`PUT /counseling-sessions/{session_id}`는 같은 사용자와 session ID를 갱신한다. 이미
+`completed`인 문서는 늦게 도착한 `interrupted` 요청으로 바꾸지 않는다.
+`GET /counseling-sessions`는 최근 종료 시각 순이며 상태와 개수(최대 20)를 지정할 수 있다.
+앱은 최근 10건과 별도의 주제 검색 결과를 기억에 쓴다.
 
-응답은 router의 `_serialize`가 필드를 하나씩 나열해 만든다. 스키마에 필드를 추가하면
-`_serialize`에도 넣어야 한다. 빠지면 저장은 되지만 조회 응답에서 null로 나온다.
+값은 사용자 발화와 상담 메타데이터를 규칙으로 읽어 만든다. `credited`는 코드가
+기법 질문에 맞는 답으로 인정했다는 뜻이며 치료 효과를 뜻하지 않는다. 빈 선택 필드는
+보관하지 않고, 첫 주제와 핵심 생각이 같으면 핵심 생각만 남긴다.
 
 인덱스:
 
@@ -479,9 +478,10 @@ startup에서 구버전 `alarm_settings` 컬렉션만 있고 새 컬렉션이 �
 | FlutterSecureStorage | JWT, 사용자/환자 ID, email, 로그인 flag |
 | SharedPreferences | 오늘 할 일 draft UI 상태, 교육 로컬 진행, 알림 scheduling 상태, widget/tutorial 상태 등 |
 
-상담 `CounselingSessionState`와 원문 메시지는 메모리에만 둔다. Mongo의
-`counseling_sessions`에는 다음 세션 개인화를 위한 구조화 요약만 저장하며 transcript,
-prompt, 모델 raw output은 보내지 않는다.
+상담의 현재 상태는 메모리에서 관리한다. 원문은 첫 사용자 발화부터
+`counseling_transcripts`에 누적하고, 전송을 기다리는 원문은 기기의 재전송 대기열에도
+둔다. `counseling_sessions`에는 다음 상담에서 참고할 구조화된 기록만 저장한다.
+모델의 원시 응답이나 전체 프롬프트는 요약 필드로 저장하지 않는다.
 
 운영 상태 주의: 2026-09-05 기준 운영 서버(`115.145.134.180:8070`)에는 상담 API가
 배포되지 않았었다(`/counseling-sessions` 404). 이후 상담 개발과 확인은 로컬 백엔드와 로컬

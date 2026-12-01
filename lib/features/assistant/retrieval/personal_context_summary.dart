@@ -92,7 +92,7 @@ class PersonalContextSummary {
 
     return PersonalContextSummary(
       currentRelatedIssue: summary.currentThought,
-      previousSimilarIssue: summary.similarPastThought,
+      previousSimilarIssue: summary.similarPastThought ?? summary.previousTranscriptUtterance,
       previousAlternativeThought:
           summary.previousAlternativeThought ??
           (sessionIsRelevant ? summary.previousSessionAlternativeThought : null),

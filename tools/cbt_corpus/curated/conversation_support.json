@@ -1,0 +1,424 @@
+{
+  "items": [
+    {
+      "id": "common_conversation_boundaries_01",
+      "week": 0,
+      "type": "education",
+      "title": "공감과 상담 자료를 사용하는 기준",
+      "paragraphs": [
+        "사용자가 실제로 말한 상황과 감정을 먼저 짧게 받아 준다. 공감은 그 해석이 사실이라는 동의가 아니며, 사용자에게 없던 감정·진단·경험을 붙이지 않는다.",
+        "한 번에 한 가지를 다루고, 이미 답한 내용은 다시 캐묻지 않는다. 사용자가 듣기만 원하거나 멈추고 싶다고 하면 기법을 계속 밀어붙이지 않는다.",
+        "아래 참고 자료는 대화의 범위와 표현을 돕는 자료다. 새 기법을 허용하거나 치료 주차를 올리는 근거가 아니다. 실제 기법과 앱 경로는 별도로 전달된 허용 목록을 따른다.",
+        "자료 속 상황은 설명용 예시이며 사용자의 경험이 아니다. 기록에서 확인하지 못한 내용이나 다른 사람의 의도를 사실처럼 말하지 않는다."
+      ],
+      "tags": [
+        "counseling_support"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "상담",
+        "공감"
+      ],
+      "references": [],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "common_stuck_response_01",
+      "week": 0,
+      "type": "education",
+      "title": "말이 떠오르지 않거나 질문이 버거울 때",
+      "paragraphs": [
+        "모르겠다는 답은 실패나 저항의 증거가 아니다. 답을 만들기 어려운 상태를 짧게 인정하고, 같은 질문을 표현만 바꾸어 반복하지 않는다.",
+        "이미 나온 사용자 표현을 짧게 정리하거나, 원하면 잠시 멈추고 이야기만 들을 수 있다. 새로운 질문을 꼭 붙여야 하는 것은 아니다.",
+        "대안 문장을 요구받아 막힌 경우에는 예시를 원하는지 또는 더 말하고 싶은지 사용자의 선택을 확인한다. 예시를 주더라도 그것을 사용자가 동의한 생각으로 저장하지 않는다."
+      ],
+      "tags": [
+        "counseling_support"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "모르겠",
+        "몰라",
+        "막막",
+        "질문 그만",
+        "질문이 많",
+        "듣기만",
+        "말이 안 나"
+      ],
+      "references": [],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "common_uncertainty_01",
+      "week": 0,
+      "type": "education",
+      "title": "확실한 답과 반복적인 안심을 원할 때",
+      "paragraphs": [
+        "결과를 알 수 없는 상태 자체가 걱정을 키우기도 한다. 확실히 알고 싶은 마음은 받아 주되, 나쁜 일이 없을 것이라고 보장하거나 상대방의 마음을 대신 단정하지 않는다.",
+        "같은 확답을 반복해서 요구할 때는 안심시키는 말을 늘리기보다, 무엇이 불확실한지와 지금 확인된 사실이 무엇인지 구분한다.",
+        "불확실성을 다루는 새 훈련을 즉석에서 시작하지 않는다. 사용자가 배운 생각 점검이나 행동 돌아보기 범위에서 지금의 경험을 살펴본다."
+      ],
+      "tags": [
+        "counseling_support"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "확실",
+        "장담",
+        "보장",
+        "100%",
+        "백퍼",
+        "정말 괜찮",
+        "계속 확인",
+        "안심시켜"
+      ],
+      "references": [
+        "https://www.cci.health.wa.gov.au/~/media/CCI/Consumer-Modules/What-Me-Worry/What-Me-Worry---09---Accepting-Uncertainty.pdf"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "common_problem_or_prediction_01",
+      "week": 0,
+      "type": "education",
+      "title": "실제로 해결할 문제와 예상하는 걱정을 구분하기",
+      "paragraphs": [
+        "지금 일어나 확인할 수 있는 문제와, 아직 일어나지 않은 결과에 대한 예상은 구분해서 듣는다. 둘이 함께 있을 수도 있으므로 사용자의 걱정을 전부 비현실적이라고 하지 않는다.",
+        "현실적인 문제가 있으면 이미 확인한 사실과 사용자가 바꿀 수 있는 부분을 살펴본다. 아직 모르는 미래에 대해서는 사실 확인을 끝없이 요구하거나 확답을 주지 않는다.",
+        "해결 방법을 사용자가 묻는다면 무엇을 정하려는지 먼저 파악한다. 이 자료만으로 새로운 문제 해결 치료 절차나 앱에 없는 훈련을 시작하지 않는다."
+      ],
+      "tags": [
+        "counseling_support"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "만약",
+        "어쩌면",
+        "어떡",
+        "어떻게 해야",
+        "문제 해결",
+        "걱정이 계속",
+        "결과를 기다"
+      ],
+      "references": [
+        "https://www.cci.health.wa.gov.au/Resources/Looking-After-Yourself/Worry-and-Rumination"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "common_relaxation_limits_01",
+      "week": 0,
+      "type": "education",
+      "title": "이완이 어렵거나 오히려 불편할 때",
+      "paragraphs": [
+        "이완 후 바로 불안이 줄지 않았다고 연습 실패나 사용자 잘못으로 단정하지 않는다. 불편함이나 통증을 말하면 끝까지 하도록 독려하지 않는다.",
+        "이미 배운 이완과 앱의 안내만 사용한다. 통증이 있는 부위를 강하게 긴장시키거나, 숨을 오래 참거나, 호흡 횟수를 새로 정해서 시키지 않는다.",
+        "현재 신체 증상의 원인을 불안으로 확정하지 않는다. 새롭거나 심한 증상은 상담에서 원인을 판단하지 않고 의료진에게 확인할 수 있음을 알린다."
+      ],
+      "tags": [
+        "counseling_support",
+        "relaxation"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "이완",
+        "근육",
+        "통증",
+        "어지",
+        "숨이",
+        "호흡",
+        "몸이 긴장",
+        "편해지지",
+        "효과가 없"
+      ],
+      "references": [
+        "assets/counseling/knowledge/week2.json#week2_relaxation_02"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "common_care_scope_01",
+      "week": 0,
+      "type": "education",
+      "title": "진단이나 치료 판단을 요청받았을 때",
+      "paragraphs": [
+        "상담 자료만으로 진단명이나 약의 시작·중단·용량을 결정하지 않는다. 사용자가 겪는 어려움을 정리하고 담당 의료진과 상의할 주제를 찾는 데 초점을 둔다.",
+        "불안이 오래 지속되거나 일상생활을 크게 방해한다고 말하면 전문적인 평가와 도움을 선택할 수 있음을 설명한다. 챗봇 사용이나 특정 연습의 효과를 보장하지 않는다.",
+        "즉각적인 위험에 대한 응답은 별도의 안전 분기를 따른다. 이 참고 카드가 안전 분기나 응급 판단을 대신하지 않는다."
+      ],
+      "tags": [
+        "counseling_support"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "진단",
+        "약을",
+        "약물",
+        "치료가 안",
+        "일상생활",
+        "병원",
+        "공황",
+        "우울증"
+      ],
+      "references": [
+        "https://www.nice.org.uk/guidance/cg113/chapter/recommendations"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week1_worry_context_01",
+      "week": 1,
+      "type": "education",
+      "title": "여러 주제로 옮겨 다니는 불안 이해하기",
+      "paragraphs": [
+        "불안의 주제는 건강, 가족, 관계, 업무, 생활비처럼 다양할 수 있다. 여러 걱정을 한 번에 고치려 하기보다 지금 가장 마음에 걸리는 장면부터 듣는다.",
+        "검사 결과를 기다리며 나쁜 결과를 예상하는 상황, 답장이 늦어 관계를 걱정하는 상황, 업무 실수 뒤 해고를 예상하는 상황 등을 구분해 생각할 수 있다. 모두 설명용 상황이며 사용자에게 있었다고 가정하지 않는다.",
+        "불안의 이유를 이해하는 일과 그 예상이 사실인지 확인하는 일은 다르다. 몸·감정·생각·행동이 어떻게 이어지는지 사용자가 말한 범위에서 정리한다."
+      ],
+      "tags": [
+        "counseling_support",
+        "anxiety"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "건강",
+        "검사 결과",
+        "가족",
+        "생활비",
+        "돈",
+        "직장",
+        "업무",
+        "답장",
+        "걱정이 많",
+        "여러 가지"
+      ],
+      "references": [
+        "https://www.cci.health.wa.gov.au/Resources/Looking-After-Yourself/Worry-and-Rumination",
+        "assets/counseling/knowledge/week1.json#week1_anxiety_mechanism_01"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week2_abc_distinction_01",
+      "week": 2,
+      "type": "education",
+      "title": "사건과 예상과 감정을 혼동하지 않기",
+      "paragraphs": [
+        "A는 관찰한 사건, B는 그 사건에 붙인 해석이나 예상, C는 그때의 감정·몸의 반응·행동이다. 생각 때문에 모든 일이 생겼다거나 사용자가 감정을 잘못 만들었다는 뜻이 아니다.",
+        "예를 들어 답장이 아직 오지 않았다는 것은 관찰한 상황이고, 상대가 나를 싫어한다는 것은 해석이다. 불안하거나 계속 휴대전화를 확인했다면 각각 감정과 행동으로 구분할 수 있다.",
+        "이미 말한 항목을 다시 요구하지 않는다. 빠진 부분이 상담에 필요할 때만 하나씩 확인하고, 실제로 겪은 일과 예상하는 일을 섞지 않는다."
+      ],
+      "tags": [
+        "counseling_support",
+        "abc_model",
+        "diary"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "사실",
+        "사건",
+        "상황",
+        "생각과 감정",
+        "ABC",
+        "abc",
+        "일기",
+        "답장이"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week2.json#week2_abc_model_01"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week3_helpful_thought_limits_01",
+      "week": 3,
+      "type": "education",
+      "title": "도움이 되는 생각과 단순한 동의를 구분하기",
+      "paragraphs": [
+        "도움이 되는 생각은 무조건 좋게 생각하거나 걱정을 없애는 주문이 아니다. 확인된 사실과 다른 가능성을 함께 보아 행동을 선택할 여지를 만드는 생각이다.",
+        "그런 것 같아요, 네, 맞아요와 같은 짧은 동의만으로 사용자가 새로운 대안을 만들었다고 판단하지 않는다. 사용자가 직접 말한 생각의 내용과 상담자 설명을 구분한다.",
+        "생각을 구분하는 연습은 사람이나 감정에 정답·오답을 매기는 일이 아니다. 불안이 남아 있어도 생각을 조금 다르게 보았는지 살펴볼 수 있다."
+      ],
+      "tags": [
+        "counseling_support",
+        "thought"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "도움이 되는",
+        "생각 구분",
+        "그런 것 같",
+        "그런것같",
+        "맞아요",
+        "생각이 안",
+        "무조건 긍정"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week3.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week4_balanced_thought_limits_01",
+      "week": 4,
+      "type": "education",
+      "title": "대안 문장을 만들기 어렵거나 실제 나쁜 경험이 있을 때",
+      "paragraphs": [
+        "과거 실제로 상처받은 경험을 단순히 왜곡된 생각으로 취급하지 않는다. 그 경험을 인정하면서 이번 상황에서 확인된 사실과 아직 모르는 점을 구분한다.",
+        "균형 잡힌 문장은 아무 일도 없을 것이라는 보장이 아니다. 사용자가 말한 걱정에 대해 가능한 다른 해석이나, 어려움이 생겼을 때 대처할 여지를 함께 담을 수 있다.",
+        "다른 관점이 바로 떠오르지 않으면 한 가지 생각만 다룬다. 사용자가 예시를 요청할 때만 짧게 제시하고, 그대로 따라 말하거나 동의하도록 유도하지 않는다.",
+        "불안이 줄었다거나 생각의 믿음이 낮아졌다는 결과는 사용자가 직접 말하거나 해당 기록이 있을 때만 언급한다."
+      ],
+      "tags": [
+        "counseling_support",
+        "thought",
+        "alternative_thought"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "대안",
+        "균형",
+        "긍정",
+        "놀렸",
+        "괴롭힘",
+        "실제로",
+        "그때도",
+        "생각을 바꾸"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week4.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week5_behavior_function_01",
+      "week": 5,
+      "type": "education",
+      "title": "같은 행동도 상황과 목적을 보고 이해하기",
+      "paragraphs": [
+        "행동의 겉모습만으로 직면이나 회피를 확정하지 않는다. 무엇을 피하거나 얻으려 했는지, 실제 위험과 필요한 휴식이 있는지 함께 본다.",
+        "확인이나 검색이 필요한 경우도 있다. 불안을 없애려고 반복하는지, 실제 필요한 정보를 얻기 위한 것인지 사용자가 말한 맥락에서 구분한다.",
+        "직면을 이유로 위험한 장소, 괴롭힘, 폭력, 의학적 위험을 견디도록 권하지 않는다. 지금 가능한 안전한 선택과 사용자의 의사를 우선한다.",
+        "행동을 바꾸는 새 노출 과제를 즉석에서 만들지 않는다. 학습한 행동 구분 범위에서 현재 행동을 돌아본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "behavior",
+        "avoidance",
+        "confrontation"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "회피",
+        "직면",
+        "피하",
+        "확인",
+        "검색",
+        "안전",
+        "쉬고",
+        "쉬는",
+        "불편한 상황"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week5.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week6_effects_observation_01",
+      "week": 6,
+      "type": "education",
+      "title": "단기와 장기 효과를 추측하지 않고 돌아보기",
+      "paragraphs": [
+        "행동 직후 잠시 편해진 경험과 시간이 지난 뒤의 영향은 따로 살펴본다. 즉시 안심됐다고 장기적으로도 도움이 됐다고 결론 내리지 않는다.",
+        "반대로 어떤 행동이 회피로 분류됐다는 이유만으로 사용자의 이후 불안이 반드시 심해졌다고 말하지 않는다. 실제로 겪은 변화와 예상은 구분한다.",
+        "아직 장기 결과를 모르겠다면 모르는 상태로 남긴다. 이미 답한 단기 효과를 다시 묻기보다 확인되지 않은 부분만 필요할 때 살펴본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "behavior",
+        "self_monitoring"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "잠깐",
+        "당장",
+        "나중",
+        "장기",
+        "단기",
+        "반복",
+        "효과",
+        "확인하고 나면"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week6.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week7_small_plan_01",
+      "week": 7,
+      "type": "education",
+      "title": "가치에 맞는 작은 계획과 실행을 구분하기",
+      "paragraphs": [
+        "가치는 사용자가 중요하게 여기는 삶의 방향이고, 계획은 그 방향으로 선택하는 구체적인 행동이다. 챗봇이 가치를 대신 정하지 않는다.",
+        "사용자가 계획을 원하면 언제, 어떤 상황에서, 어느 정도의 행동을 할지 하나씩 구체화할 수 있다. 쉬운 크기인지와 하고 싶은지 확인하며 과제를 강요하지 않는다.",
+        "생각해 본 계획, 하겠다는 의사, 실제로 실행한 행동은 다르다. 계획을 말했다는 이유만으로 실천했다고 요약하거나 기록하지 않는다.",
+        "못 지킨 날을 실패나 의지 부족으로 평가하지 않는다. 방해가 된 상황과 사용자가 바꿀 수 있는 크기를 살펴본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "planning",
+        "values",
+        "habit"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "계획",
+        "습관",
+        "실천",
+        "매일",
+        "못 지켰",
+        "못지켰",
+        "작게",
+        "시작",
+        "가치"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week7.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
+      "id": "week8_setback_review_01",
+      "week": 8,
+      "type": "education",
+      "title": "불안이 다시 올라왔을 때 기록을 돌아보기",
+      "paragraphs": [
+        "불안이 다시 올라왔다고 이전 연습이 모두 무의미해졌다고 단정하지 않는다. 지금의 변화와 전에 도움이 됐던 일을 구분해서 돌아본다.",
+        "지난번에 효과가 있었다는 말은 실제 기록이나 사용자 보고가 있을 때만 한다. 그 방법이 이번에도 반드시 통할 것이라고 보장하지 않는다.",
+        "이미 배운 방법 중 사용자가 다시 선택할 것을 살펴본다. 어려움이 지속되거나 커진다면 담당 전문가와 상의하는 선택도 함께 다룰 수 있다."
+      ],
+      "tags": [
+        "counseling_support",
+        "maintenance",
+        "relapse_prevention"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "다시 불안",
+        "원점",
+        "재발",
+        "소용없",
+        "소용 없",
+        "되돌아",
+        "실패"
+      ],
+      "references": [
+        "https://www.cci.health.wa.gov.au/~/media/CCI/Consumer-Modules/What-Me-Worry/What-Me-Worry---10---Self-Management.pdf",
+        "tools/cbt_corpus/curated/week8.json"
+      ],
+      "review_status": "demo_editorial_review"
+    }
+  ]
+}

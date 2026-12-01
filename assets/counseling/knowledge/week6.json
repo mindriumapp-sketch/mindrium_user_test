@@ -41,6 +41,37 @@
       ]
     },
     {
+      "id": "week6_effects_observation_01",
+      "week": 6,
+      "type": "education",
+      "title": "단기와 장기 효과를 추측하지 않고 돌아보기",
+      "paragraphs": [
+        "행동 직후 잠시 편해진 경험과 시간이 지난 뒤의 영향은 따로 살펴본다. 즉시 안심됐다고 장기적으로도 도움이 됐다고 결론 내리지 않는다.",
+        "반대로 어떤 행동이 회피로 분류됐다는 이유만으로 사용자의 이후 불안이 반드시 심해졌다고 말하지 않는다. 실제로 겪은 변화와 예상은 구분한다.",
+        "아직 장기 결과를 모르겠다면 모르는 상태로 남긴다. 이미 답한 단기 효과를 다시 묻기보다 확인되지 않은 부분만 필요할 때 살펴본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "behavior",
+        "self_monitoring"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "잠깐",
+        "당장",
+        "나중",
+        "장기",
+        "단기",
+        "반복",
+        "효과",
+        "확인하고 나면"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week6.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
       "id": "week6_overview_01",
       "week": 6,
       "type": "education",

@@ -21,6 +21,35 @@
       "source": "lib/features/3rd_treatment/week3_explain_alternative_thoughts.dart"
     },
     {
+      "id": "week3_helpful_thought_limits_01",
+      "week": 3,
+      "type": "education",
+      "title": "도움이 되는 생각과 단순한 동의를 구분하기",
+      "paragraphs": [
+        "도움이 되는 생각은 무조건 좋게 생각하거나 걱정을 없애는 주문이 아니다. 확인된 사실과 다른 가능성을 함께 보아 행동을 선택할 여지를 만드는 생각이다.",
+        "그런 것 같아요, 네, 맞아요와 같은 짧은 동의만으로 사용자가 새로운 대안을 만들었다고 판단하지 않는다. 사용자가 직접 말한 생각의 내용과 상담자 설명을 구분한다.",
+        "생각을 구분하는 연습은 사람이나 감정에 정답·오답을 매기는 일이 아니다. 불안이 남아 있어도 생각을 조금 다르게 보았는지 살펴볼 수 있다."
+      ],
+      "tags": [
+        "counseling_support",
+        "thought"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "도움이 되는",
+        "생각 구분",
+        "그런 것 같",
+        "그런것같",
+        "맞아요",
+        "생각이 안",
+        "무조건 긍정"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week3.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
       "id": "week3_overview_01",
       "week": 3,
       "type": "education",

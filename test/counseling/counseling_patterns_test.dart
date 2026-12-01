@@ -219,6 +219,9 @@ void main() {
       '요즘 기분이 좋지 않아요',
       '불안 분석 기능은 어디서 볼 수 있어?',
       '상태 분석 메뉴를 어떻게 사용해?',
+      '일기를 어떻게 보는지 알려줘',
+      '내 일기는 어디서 볼 수 있어?',
+      '지난 일기 보는 법 알려줘',
       '내 상태는 분석하지 마',
       '불안 패턴을 분석하지 말아줘',
       '과거 기록 언급하지 마',
@@ -230,6 +233,34 @@ void main() {
       );
     }
   });
+  test('일기 조회 사용법은 원격 분류 결과와 관계없이 앱 안내로 처리한다', () async {
+    for (final question in [
+      '작성한 일기를 어떻게 확인해?',
+      '내가 작성했던 일기는 어디서 볼 수 있어?',
+      '전에 쓴 일기를 어떻게 봐?',
+      '써 둔 일기는 어디서 확인해?',
+      '일기를 어떻게 보는지 알려줘',
+      '내 일기는 어디서 볼 수 있어?',
+      '지난 일기 보는 법 알려줘',
+      '걱정 일기를 어떻게 봐?',
+    ]) {
+      for (final inProgress in [false, true]) {
+        final api = ForgedApi();
+        final intentApi = IntentApi(true);
+        final p = create(() async => patterns, api: api, intentApi: intentApi);
+        await p.initialize();
+        if (inProgress) p.debugSession.totalTurns = 2;
+        await p.sendMessage(question);
+        expect(intentApi.calls, 0, reason: question);
+        expect(api.bodies, isEmpty, reason: question);
+        expect(p.messages.last.text, contains('마인드리움'), reason: question);
+        expect(p.messages.last.text, contains('그룹의 일기 보러가기'), reason: question);
+        expect(p.messages.last.text, isNot(contains('최근 28일')), reason: question);
+        p.dispose();
+      }
+    }
+  });
+
   test('상태 분석 요청도 AI에 패턴 근거를 전달한다', () async {
     final api = ForgedApi();
     final p = create(() async => patterns, api: api);

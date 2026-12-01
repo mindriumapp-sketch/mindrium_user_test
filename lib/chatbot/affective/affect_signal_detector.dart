@@ -22,14 +22,19 @@ class AffectSignalDetector {
   static const double _weakConfidence = 0.6;
 
   static final RegExp _distressed = RegExp(
-    r'(힘들|괴로|버겁|못 견|못견|우울|슬프|눈물|속상|절망|무너|서운|후회|화나|화가|외로|지쳐|지친|지치|답답|막막|짜증)',
+    r'(힘들|괴로|버겁|못 견|못견|우울|슬프|눈물|속상|절망|무너|서운|후회|화나|화가|외로|지쳐|지친|지치|답답|막막|짜증|안\s*괜찮|괜찮(?:지|지는)\s*않)',
   );
   static final RegExp _anxious = RegExp(
-    r'(불안|걱정|초조|두렵|두려워|두려운|무섭|무서워|긴장|떨리|조마조마|어떡하지|망칠)',
+    r'(불안|걱정|초조|두렵|두려워|두려운|무섭|무서워|긴장|떨리|조마조마|어떡하지|어떡하죠|망칠|까\s*봐|(?:놀림감|놀릴|혼날|해고|버림받|큰일)[^.!?\n]{0,20}것\s*같)',
   );
   /// 대처에 성공했다는 명시적 보고. 표정을 바꿀 만큼 신호가 뚜렷하다.
   static final RegExp _positiveStrong = RegExp(
-    r'(나아졌|좋아졌|괜찮아졌|해냈|잘 됐|잘됐|덜 불안|덜 힘들)',
+    r'(나아졌|좋아졌|괜찮아졌|해냈|잘 됐|잘됐|덜\s*불안|덜\s*힘들)',
+  );
+
+  static final RegExp _intenseAnxiety = RegExp(
+    r'(너무|매우|극도로|심하게)[^.!?\n]{0,12}(불안|걱정|두렵|무섭|긴장)|'
+    r'(불안|걱정|두렵|무섭|긴장)[^.!?\n]{0,12}(견딜\s*수\s*없|잠을?\s*못)',
   );
 
   /// 부드러운 긍정. 방향은 같지만 단계 기본 태도를 뒤집을 만큼은 아니다.
@@ -61,13 +66,18 @@ class AffectSignalDetector {
     var label = AffectLabel.neutral;
     var confidence = _weakConfidence;
 
-    if (_distressed.hasMatch(text)) {
+    // 호전 표현 안의 불안·힘들다는 단어를 현재의 부정 신호로 다시 세지 않는다.
+    // 다른 절에 괴로움이 남아 있으면 그 신호를 우선한다.
+    final improved = _positiveStrong.hasMatch(text);
+    final remaining = text.replaceAll(_positiveStrong, '');
+    if (_distressed.hasMatch(remaining)) {
       label = AffectLabel.distressed;
       confidence = _strongConfidence;
-    } else if (_anxious.hasMatch(text)) {
+    } else if (_anxious.hasMatch(remaining)) {
       label = AffectLabel.anxious;
-      confidence = _mediumConfidence;
-    } else if (_positiveStrong.hasMatch(text)) {
+      confidence = _intenseAnxiety.hasMatch(remaining)
+          ? _strongConfidence : _mediumConfidence;
+    } else if (improved) {
       label = AffectLabel.positive;
       confidence = _strongConfidence;
     } else if (_positiveSoft.hasMatch(text)) {

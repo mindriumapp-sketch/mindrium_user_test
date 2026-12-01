@@ -93,11 +93,11 @@ class ApprovedInterventionRegistry {
   }
 
   /// Phase 13.2: every approved policy the user has already reached
-  /// (`policy.week <= week`), most recently introduced first. Never a
+  /// (`policy.week <= week`), in learning order. Never a
   /// future-week technique.
   List<ApprovedInterventionPolicy> policiesUpTo(int week) =>
       policies.where((p) => p.week <= week).toList()
-        ..sort((a, b) => b.week.compareTo(a.week));
+        ..sort((a, b) => a.week.compareTo(b.week));
 
   /// The policy that approves the knowledge item [itemId], if any.
   ApprovedInterventionPolicy? policyForItemId(String itemId) {

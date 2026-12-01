@@ -78,8 +78,8 @@ void main() {
         p.requiredId,
     ];
 
-    test('no history keeps most-recent-week-first', () {
-      expect(order(EpisodeHistory.empty), [_w6, _w5, _w4]);
+    test('no history follows learning order', () {
+      expect(order(EpisodeHistory.empty), [_w4, _w5, _w6]);
     });
 
     test('credited first, never-credited last', () {
@@ -88,6 +88,14 @@ void main() {
         _episode('b', intervention: _w6, outcome: 'acknowledged'),
       ]);
       expect(order(h), [_w4, _w5, _w6]);
+    });
+
+    test('past success in a later week does not skip the earlier learning steps', () {
+      final history = EpisodeHistory.fromSessions([
+        _episode('later', intervention: _w6, outcome: 'credited'),
+        _episode('earlier', intervention: _w4, outcome: 'acknowledged'),
+      ]);
+      expect(order(history), [_w4, _w5, _w6]);
     });
 
     test('never a future-week technique, whatever the history', () {
@@ -147,9 +155,9 @@ void main() {
     CounselingMessage prompt(List<CounselingMessage> r) =>
         r.firstWhere((m) => m.interventionStep == InterventionStep.prompt);
 
-    test('week 6 without history uses the week 6 technique', () async {
+    test('week 6 without history starts from the earlier learned technique', () async {
       final r = await run(6, EpisodeHistory.empty, turns);
-      expect(prompt(r).referencedCbtIds, [_w6]);
+      expect(prompt(r).referencedCbtIds, [_w4]);
       expect(prompt(r).text.contains('지난번'), isFalse);
     });
 

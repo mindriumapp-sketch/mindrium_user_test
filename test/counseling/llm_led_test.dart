@@ -444,7 +444,7 @@ void main() {
 
     test('technique prompt → intervention; integration credits by code rules', () async {
       const id = 'week4_alternative_thought_01';
-      final s = _session(messages: [_u('발표가 걱정돼')]);
+      final s = _session(messages: [_u('발표에서 말이 막히면 사람들이 무능하게 볼 것 같아 걱정돼요.')]);
       s.state = CounselingState.reflect;
       final p = await _harness().handleLlmLedTurn(session: s, userMessage: '예전에 막혔어',
           api: _Api([_out(moves: ['intervention_question'], interventionId: id, step: 'prompt', text: '균형 있게 바꾼다면?')]),

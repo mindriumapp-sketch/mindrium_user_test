@@ -67,6 +67,7 @@ class InterventionDecisionSelector {
       knowledge: knowledge,
       hasEffectiveIntervention: effectiveIntervention != null,
       registry: registry,
+      userContext: userContext,
       episodes: userContext?.episodes ?? EpisodeHistory.empty,
     );
     if (candidate == null) {

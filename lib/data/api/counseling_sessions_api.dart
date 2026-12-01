@@ -4,8 +4,8 @@ import 'api_client.dart';
 
 /// 상담 세션 요약 API.
 ///
-/// **전체 대화 원문은 보내지 않는다.** 다음 세션 개인화에 실제로 쓰이는
-/// 구조화 요약만 저장한다.
+/// 다음 세션 개인화에 쓰는 구조화 요약을 저장한다.
+/// 대화 원문은 CounselingTranscriptApi가 별도로 저장한다.
 class CounselingSessionsApi {
   final ApiClient _client;
 
@@ -20,45 +20,27 @@ class CounselingSessionsApi {
     required String sessionId,
     required int week,
     required String completionStatus,
-    required DateTime startedAt,
     required DateTime endedAt,
-    String? finalState,
-    String? safetyLevel,
     String? mainConcern,
     String? coreThought,
-    String? coreThoughtSource,
     String? alternativeThought,
-    String? affect,
-    int? sudStart,
-    int? sudEnd,
     String? interventionUsed,
-    String? activityRecommended,
-    String? unfinishedIssue,
     String? interventionOutcome,
     List<String> provenanceIds = const [],
-    int turnCount = 0,
+    Map<String, String> evidenceMessageIds = const {},
   }) async {
     final body = <String, dynamic>{
       'session_id': sessionId,
       'week': week,
       'completion_status': completionStatus,
-      'started_at': startedAt.toUtc().toIso8601String(),
       'ended_at': endedAt.toUtc().toIso8601String(),
-      'final_state': finalState,
-      'safety_level': safetyLevel,
       'main_concern': mainConcern,
       'core_thought': coreThought,
-      'core_thought_source': coreThoughtSource,
       'alternative_thought': alternativeThought,
-      'affect': affect,
-      'sud_start': sudStart,
-      'sud_end': sudEnd,
       'intervention_used': interventionUsed,
-      'activity_recommended': activityRecommended,
-      'unfinished_issue': unfinishedIssue,
       'intervention_outcome': interventionOutcome,
       'provenance_ids': provenanceIds,
-      'turn_count': turnCount,
+      'evidence_message_ids': evidenceMessageIds,
     };
 
     final res = await _client.dio.put(

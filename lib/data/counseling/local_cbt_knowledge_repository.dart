@@ -7,7 +7,7 @@ import 'counseling_models.dart';
 
 /// 앱에 동봉된 assets/counseling/knowledge/ 코퍼스를 메모리에 올려 검색한다.
 ///
-/// 임베딩을 쓰지 않는다. 코퍼스가 85개 항목 규모라 선형 스캔으로 충분하고,
+/// 임베딩을 쓰지 않는다. 소규모 코퍼스이므로 선형 스캔으로 검색하고,
 /// Step 1 의 목적은 검색 품질이 아니라 harness contract 검증이다.
 class LocalCbtKnowledgeRepository implements CbtKnowledgeRepository {
   static const String manifestPath =
@@ -69,6 +69,8 @@ class LocalCbtKnowledgeRepository implements CbtKnowledgeRepository {
 
     final scored = <(CbtKnowledgeItem, int)>[];
     for (final item in _byId.values) {
+      // 보충 자료는 별도로 선택한다. 일반 검색에서 승인된 기법을 밀어내지 않는다.
+      if (item.tags.contains('counseling_support')) continue;
       // 주차가 지정되면 그 주차와 공통 지식(week 0)만 후보로 둔다.
       if (week != null && item.week != week && item.week != 0) continue;
 

@@ -1,3 +1,5 @@
+import 'package:gad_app_team/common/app_usage_question.dart';
+
 /// 기록에서 계산된 사실. 좌표와 주소는 포함하지 않는다.
 class CounselingPattern {
   final String id;
@@ -69,7 +71,9 @@ class CounselingPatterns {
   /// 분석 기능의 사용법을 묻는 문장은 별도의 분석 요청으로 처리하지 않는다.
   static bool explicitlyRequested(String message) {
     final text = message.trim();
-    if (text.isEmpty || rejectsAnalysis(text)) return false;
+    if (text.isEmpty || rejectsAnalysis(text) || isAppUsageQuestion(text)) {
+      return false;
+    }
 
     // 분석하지 말라는 요청과 메뉴의 사용법을 묻는 질문은 우선 제외한다.
     if (RegExp(

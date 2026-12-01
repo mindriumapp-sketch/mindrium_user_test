@@ -35,6 +35,8 @@ sys.path.insert(0, str(APP_DIR))
 
 from core.security import hash_password  # noqa: E402
 from db.mongo import get_db  # noqa: E402
+from core.counseling_session_storage import compact_session  # noqa: E402
+from core.counseling_memory import summary_terms  # noqa: E402
 
 EMAIL = "mindrium.demo@example.com"
 USER_ID = "user_demo0001"
@@ -77,29 +79,28 @@ def _counseling_sessions(diaries: list[dict], groups: dict[str, str], now: datet
         return d["diary_id"] if d else None
 
     s1, s2 = now - timedelta(days=9), now - timedelta(days=3)
-    base = {"user_id": USER_ID, "completion_status": "completed", "final_state": "closing",
-            "safety_level": "none", "core_thought_source": "current_utterance", "affect": "anxious",
-            "activity_recommended": None, "unfinished_issue": None}
-    return [
+    base = {"user_id": USER_ID, "completion_status": "completed", }
+    records = [
         {**base, "session_id": "demo-sess-001", "week": 5,
          "main_concern": "다음 주 발표 준비 때문에 걱정돼요",
          "core_thought": "발표 준비하다가 내가 분위기를 망칠 것 같다",
          "alternative_thought": "지금 불안하지만 이것이 곧 위험이라는 뜻은 아니다. 작게 확인하고 다시 선택할 수 있다.",
-         "sud_start": 6, "sud_end": 4, "intervention_used": "week4_alternative_thought_01",
+         "intervention_used": "week4_alternative_thought_01",
          "intervention_outcome": "credited",
-         "provenance_ids": [f"diary:{x}" for x in [first_diary("발표와 평가")] if x], "turn_count": 12,
-         "started_at": s1, "ended_at": s1 + timedelta(minutes=15),
+         "provenance_ids": [f"diary:{x}" for x in [first_diary("발표와 평가")] if x],
+         "ended_at": s1 + timedelta(minutes=15),
          "created_at": s1, "updated_at": s1 + timedelta(minutes=15)},
         {**base, "session_id": "demo-sess-002", "week": 6,
          "main_concern": "팀 프로젝트 회의 때마다 긴장돼요",
          "core_thought": "팀 프로젝트에서 모두 나를 평가할 것 같다",
          "alternative_thought": "모두가 나만 보고 있는 건 아니고, 내 몫을 차근차근 하면 된다",
-         "sud_start": 7, "sud_end": 5, "intervention_used": "week5_confront_avoid_01",
+         "intervention_used": "week5_confront_avoid_01",
          "intervention_outcome": "acknowledged",
-         "provenance_ids": [f"diary:{x}" for x in [first_diary("학업과 과제")] if x], "turn_count": 10,
-         "started_at": s2, "ended_at": s2 + timedelta(minutes=12),
+         "provenance_ids": [f"diary:{x}" for x in [first_diary("학업과 과제")] if x],
+         "ended_at": s2 + timedelta(minutes=12),
          "created_at": s2, "updated_at": s2 + timedelta(minutes=12)},
     ]
+    return [{**compact_session(record), "memory_terms": summary_terms(record)} for record in records]
 
 
 async def run() -> None:

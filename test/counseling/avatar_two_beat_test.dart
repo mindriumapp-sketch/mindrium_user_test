@@ -18,7 +18,7 @@ void main() {
   test('listening face while the reply is pending', () => expect(adapter.listening(), AvatarExpression.attentive));
 
   test('affect × final move', () {
-    expect(face('발표 때문에 너무 걱정돼', ResponseMove.empathize), AvatarExpression.warm);
+    expect(face('발표 때문에 너무 걱정돼', ResponseMove.empathize), AvatarExpression.concerned);
     expect(face('실수할까 봐 두려워', ResponseMove.empathize), AvatarExpression.warm);
     expect(face('요즘 너무 지치고 아무것도 하기 싫어', ResponseMove.empathize), AvatarExpression.concerned);
     expect(face('친구한테 너무 서운했어', ResponseMove.empathize), AvatarExpression.concerned);

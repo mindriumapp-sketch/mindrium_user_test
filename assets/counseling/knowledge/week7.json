@@ -94,6 +94,40 @@
       ],
       "source": "assets/relaxation/cue_sheets/week7_cue_sheet.json",
       "conversational_guidance_available": true
+    },
+    {
+      "id": "week7_small_plan_01",
+      "week": 7,
+      "type": "education",
+      "title": "가치에 맞는 작은 계획과 실행을 구분하기",
+      "paragraphs": [
+        "가치는 사용자가 중요하게 여기는 삶의 방향이고, 계획은 그 방향으로 선택하는 구체적인 행동이다. 챗봇이 가치를 대신 정하지 않는다.",
+        "사용자가 계획을 원하면 언제, 어떤 상황에서, 어느 정도의 행동을 할지 하나씩 구체화할 수 있다. 쉬운 크기인지와 하고 싶은지 확인하며 과제를 강요하지 않는다.",
+        "생각해 본 계획, 하겠다는 의사, 실제로 실행한 행동은 다르다. 계획을 말했다는 이유만으로 실천했다고 요약하거나 기록하지 않는다.",
+        "못 지킨 날을 실패나 의지 부족으로 평가하지 않는다. 방해가 된 상황과 사용자가 바꿀 수 있는 크기를 살펴본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "planning",
+        "values",
+        "habit"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "계획",
+        "습관",
+        "실천",
+        "매일",
+        "못 지켰",
+        "못지켰",
+        "작게",
+        "시작",
+        "가치"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week7.json"
+      ],
+      "review_status": "demo_editorial_review"
     }
   ]
 }

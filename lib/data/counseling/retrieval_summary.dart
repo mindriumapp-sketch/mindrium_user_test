@@ -1,3 +1,4 @@
+import 'counseling_patterns.dart';
 import 'counseling_models.dart';
 import 'previous_session.dart';
 import 'user_thought_extractor.dart';
@@ -44,6 +45,9 @@ class RetrievalSummary {
   /// 지난 상담에서 다루던 핵심 생각. 이번 주제와 관련될 때만 채운다.
   final String? previousSessionThought;
 
+  /// 이전 원문에서 사용자가 직접 한 말. 완료된 상담 요약과 구분한다.
+  final String? previousTranscriptUtterance;
+
   const RetrievalSummary({
     this.currentTheme,
     this.currentThought,
@@ -56,6 +60,7 @@ class RetrievalSummary {
     this.provenanceIds = const [],
     this.previousSessionAlternativeThought,
     this.previousSessionThought,
+    this.previousTranscriptUtterance,
   });
 
   static const RetrievalSummary empty = RetrievalSummary();
@@ -67,7 +72,8 @@ class RetrievalSummary {
       similarPastThought != null ||
       previousAlternativeThought != null ||
       previouslyHelpfulActivity != null ||
-      previousSessionThought != null;
+      previousSessionThought != null ||
+      previousTranscriptUtterance != null;
 
   /// 지난 상담을 언급할 근거가 있는지.
   ///
@@ -134,6 +140,10 @@ class RetrievalSummaryBuilder {
       context: context,
     );
 
+    final allowTranscript = ![userMessage, ...recentMessages.where((m) => m.isUser).map((m) => m.text)]
+        .any(CounselingPatterns.optedOut);
+    final transcript = allowTranscript ? context?.transcripts.relevant(userMessage).firstOrNull : null;
+
     if (context == null) {
       return RetrievalSummary(
         currentThought: currentThought,
@@ -173,6 +183,7 @@ class RetrievalSummaryBuilder {
     if (relevantPrevious != null) {
       used.add('session:${relevantPrevious.sessionId}');
     }
+    if (transcript != null) used.add(transcript.factId);
 
     return RetrievalSummary(
       currentTheme: _currentTheme(
@@ -189,6 +200,7 @@ class RetrievalSummaryBuilder {
       previouslyHelpfulActivity: helpful,
       unfinishedIssue: unfinished,
       previousSessionThought: relevantPrevious?.coreThought,
+      previousTranscriptUtterance: transcript?.userMessage.text,
       previousSessionAlternativeThought: relevantPrevious?.alternativeThought,
       // 순서를 고정해야 같은 입력에 같은 provenance 가 나온다.
       provenanceIds: used.toList()..sort(),

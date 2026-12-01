@@ -2,6 +2,7 @@ import '../app_guide/app_feature.dart';
 import '../app_guide/app_guide_repository.dart';
 import '../app_guide/app_navigation.dart';
 import '../app_guide/app_screen.dart';
+import 'package:gad_app_team/common/app_usage_question.dart';
 
 export '../app_guide/app_feature.dart';
 export '../app_guide/app_navigation.dart';
@@ -105,8 +106,12 @@ class LocalAppGuideKnowledgeRetriever implements AppGuideKnowledgeRetriever {
     // 끌어오지 않기 위함이다.
     if (queryWords.isEmpty) return AppGuideKnowledgeResult.empty;
 
-    bool matchesNames(Iterable<String> names) =>
-        names.any((name) => _overlaps(queryWords, name));
+    final viewingDiary = isDiaryViewingQuestion(request.query);
+    bool matchesNames(Iterable<String> names) => names.any(
+      (name) => viewingDiary
+          ? name.contains('일기 목록') || name.contains('지난 일기')
+          : _overlaps(queryWords, name),
+    );
 
     final matchedFeatures = repository.features
         .where((feature) => matchesNames([feature.name, ...feature.aliases]))

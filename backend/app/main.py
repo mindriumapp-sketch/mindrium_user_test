@@ -266,6 +266,19 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"[WARN] counseling_sessions 인덱스 생성 중 오류: {e}")
 
+    # 한 사용자의 한 세션에 대화 원문 문서 하나만 만든다.
+    await db['counseling_transcripts'].create_index(
+        [('user_id', 1), ('session_id', 1)],
+        unique=True, name='unique_counseling_transcript_session',
+    )
+    await db['counseling_transcripts'].create_index(
+        [('user_id', 1), ('last_message_at', -1)], name='recent_counseling_transcripts',
+    )
+    for name in ('counseling_sessions', 'counseling_transcripts'):
+        await db[name].create_index(
+            [('user_id', 1), ('memory_terms', 1)], name='counseling_memory_terms',
+        )
+
     # ---------- treatment_progress 컬렉션 ----------
     try:
         treatment_progress = db["treatment_progress"]

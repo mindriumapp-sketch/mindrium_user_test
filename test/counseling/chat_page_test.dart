@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:gad_app_team/data/api/counseling_respond_api.dart';
+import 'package:gad_app_team/chatbot/ui/counselor_avatar.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gad_app_team/chatbot/chatbot_main.dart';
@@ -64,6 +66,24 @@ Finder findText(String expected) {
   );
 }
 
+class _ExpressionApi implements CounselingRespondApi {
+  int calls = 0;
+  @override
+  Future<Map<String, dynamic>> respond(Map<String, dynamic> body, {Duration timeout = const Duration(seconds: 8)}) async {
+    calls++;
+    return {'output': {
+      'domain': 'counseling', 'dialogue_moves': ['acknowledge', 'listen'],
+      'intervention': null, 'used_user_fact_ids': [], 'used_app_fact_ids': [],
+      'definition_id': null, 'session_action': 'continue',
+      'statement': calls == 1 ? '많이 버거우셨겠어요.' : '조금 편해졌다는 말씀을 들었어요.',
+      'question': null,
+      'user_emotion': calls == 1 ? 'anxiety' : 'relief',
+      'response_intent': calls == 1 ? 'empathize' : 'encourage',
+      'expression': calls == 1 ? 'careful' : 'warm_smile',
+    }};
+  }
+}
+
 void main() {
   late LocalCbtKnowledgeRepository repository;
   late LocalAppGuideRepository appGuideRepository;
@@ -84,7 +104,7 @@ void main() {
       CountingDataSource source,
     })
   >
-  pumpChatPage(WidgetTester tester, {bool withSpeech = true}) async {
+  pumpChatPage(WidgetTester tester, {bool withSpeech = true, CounselingRespondApi? respondApi}) async {
     final llm = CountingLlmService(MockLlmService());
     final speech = NoopSpeechOutputService();
     final source = CountingDataSource();
@@ -101,6 +121,7 @@ void main() {
           dataSource: source,
           speechOutput: withSpeech ? speech : null,
           currentWeek: 4,
+          respondApi: respondApi,
         ),
       ),
     );
@@ -116,6 +137,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
+
+  testWidgets('최종 답변에 현재 발화의 표정이 반영되고 이전 말풍선은 유지된다', (tester) async {
+    await pumpChatPage(tester, respondApi: _ExpressionApi());
+    List<String> avatarAssets() => tester.widgetList<CounselorAvatar>(find.byType(CounselorAvatar))
+        .map((widget) => widget.assetPath).toList();
+
+    await send(tester, '너무 불안해서 잠을 못 자겠어요');
+    expect(avatarAssets().last, 'assets/npc_images/counselor_profile_careful.png');
+    await send(tester, '이제 덜 불안해요');
+    expect(avatarAssets().last, 'assets/npc_images/counselor_profile_warm_smile.png');
+    expect(avatarAssets(), contains('assets/npc_images/counselor_profile_careful.png'));
+  });
 
   // ── 활동 CTA ──
   testWidgets('T37 개입 턴에 추천 활동이 말풍선 아래에 표시된다', (tester) async {

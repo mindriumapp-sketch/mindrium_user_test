@@ -1,5 +1,6 @@
 import '../app_guide/app_guide_repository.dart';
 import '../assistant_intent.dart';
+import 'package:gad_app_team/common/app_usage_question.dart';
 
 /// 사용자 발화가 상담/앱 안내 중 무엇을 필요로 하는지 판정한다.
 ///
@@ -51,6 +52,7 @@ class DeterministicAssistantIntentRouter implements AssistantIntentRouter {
   /// 위 어간 뒤에 곧바로 이 단어들이 오면 감정 표현이 아니라 기능 이름의
   /// 일부로 본다(예: "걱정 기록", "불안 완화 알림 설정").
   static const List<String> _guideNounsAfterStem = [
+    '일기',
     '기록',
     '보관함',
     '보관',
@@ -92,7 +94,7 @@ class DeterministicAssistantIntentRouter implements AssistantIntentRouter {
   }
 
   static final RegExp _appTerm = RegExp(
-    r'(앱|어플|기능|화면|메뉴|설정|알림|위젯|리포트|보관함|기록|탭|버튼|mindrium|마인드리움)',
+    r'(앱|어플|기능|화면|메뉴|설정|알림|위젯|리포트|보관함|기록|일기|탭|버튼|mindrium|마인드리움)',
     caseSensitive: false,
   );
 
@@ -131,7 +133,8 @@ class DeterministicAssistantIntentRouter implements AssistantIntentRouter {
     // Phase 12.3 (N4): mid-session, entity overlap alone is too weak. Device
     // dogfood sent "…논문 작성… 할게 진짜 많아" to the app guide because
     // "작성" matched a feature name, cutting the counseling turn short.
-    final usageQuestion = _hasUsagePatternSignal(userMessage);
+    final usageQuestion =
+        isAppUsageQuestion(userMessage) || _hasUsagePatternSignal(userMessage);
     // Mid-session the usage pattern must also name something in the app:
     // "다른 관점에서 어떻게 봐야할지 모르겠어" matches "어떻게 … 봐" but is
     // about the user's thinking, not the app (dogfood session 5).

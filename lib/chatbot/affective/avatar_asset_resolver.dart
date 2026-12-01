@@ -1,31 +1,23 @@
 import 'affect_signal.dart';
 
-/// 의미 상태(AvatarExpression) 를 실제 이미지 경로로 옮긴다.
-///
-/// 9개 이미지를 9개 감정 라벨로 만들지 않는다. 그렇게 하면 "profile7 이 무슨 감정인지"
-/// 같은 asset 별 지식이 도메인 코드에 퍼진다. 의미는 5개, 이미지는 표현 변형일 뿐이다.
+/// 허용된 8개 표정 ID를 기존 이미지 파일에 연결한다.
 class AvatarAssetResolver {
   static const String _dir = 'assets/npc_images';
 
-  /// 표정별 변형. 첫 번째가 기본이다.
-  // Only files that exist in assets/npc_images/ (checked by test).
-  // warm doubles as the empathic face, so it uses the soft smile (reassure);
-  // the broad closed-eye smile reads as cheerful and is kept for encouraging.
   static const Map<AvatarExpression, List<String>> variants = {
     AvatarExpression.neutral: ['$_dir/counselor_profile_neutral.png'],
-    AvatarExpression.warm: ['$_dir/counselor_profile_reassure.png'],
-    AvatarExpression.attentive: ['$_dir/counselor_profile_thinking.png'],
-    AvatarExpression.concerned: ['$_dir/counselor_profile_sad.png'],
-    AvatarExpression.encouraging: ['$_dir/counselor_profile_warm_smile.png'],
+    AvatarExpression.careful: ['$_dir/counselor_profile_careful.png'],
+    AvatarExpression.reassure: ['$_dir/counselor_profile_reassure.png'],
+    AvatarExpression.sad: ['$_dir/counselor_profile_sad.png'],
+    AvatarExpression.surprised: ['$_dir/counselor_profile_surprised.png'],
+    AvatarExpression.thinking: ['$_dir/counselor_profile_thinking.png'],
+    AvatarExpression.warmSmile: ['$_dir/counselor_profile_warm_smile.png'],
+    AvatarExpression.profile: ['$_dir/counselor_profile.png'],
   };
 
-  /// In the folder but not used as a counselor attitude: an open-mouth grin,
-  /// a sweat-drop (reads as the counselor being anxious), surprise.
-  static const List<String> unusedAssets = [
-    '$_dir/counselor_profile.png',
-    '$_dir/counselor_profile_careful.png',
-    '$_dir/counselor_profile_surprised.png',
-  ];
+  static const List<String> unusedAssets = [];
+  static Iterable<String> get allAssets =>
+      variants.values.expand((paths) => paths);
 
   const AvatarAssetResolver();
 

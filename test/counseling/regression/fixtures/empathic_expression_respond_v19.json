@@ -1,0 +1,157 @@
+{
+  "note": "2026-12-01 respond_v19의 실제 합성 응답. 사용자 DB 기록을 사용하지 않음. 일반 확인 질문을 숙고 표정으로 분류하던 문제의 회귀 사례.",
+  "cases": [
+    {
+      "case": "initial",
+      "current_week": 7,
+      "input": "생활비 납부일이 다가오는데 보수가 아직 들어오지 않아 걱정돼요.",
+      "history": [],
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "moderate",
+        "response_intent": "clarify",
+        "expression": "careful",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "clarify",
+          "open_question"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "생활비 납부일은 다가오는데 보수가 아직 들어오지 않아 걱정되시는군요.",
+        "question": "이 상황에서 가장 마음에 걸리는 점은 무엇인가요?"
+      }
+    },
+    {
+      "case": "followup",
+      "current_week": 7,
+      "input": "기한을 못 맞추면 불이익이 생길 것 같아요.",
+      "history": [
+        {
+          "role": "user",
+          "text": "생활비 납부일이 다가오는데 보수가 아직 들어오지 않아 걱정돼요."
+        },
+        {
+          "role": "assistant",
+          "text": "입금이 늦어져 마음이 불안하시군요. 가장 걱정되는 일은 무엇인가요?"
+        }
+      ],
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "moderate",
+        "response_intent": "clarify",
+        "expression": "careful",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "restate",
+          "clarify"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "보수가 아직 들어오지 않은 상황에서 납부 기한을 놓치면 불이익이 생길까 걱정되시는군요.",
+        "question": "어떤 불이익이 생길 것 같다고 예상하고 계신가요?"
+      }
+    },
+    {
+      "case": "social",
+      "current_week": 7,
+      "input": "친구의 연락이 늦어지면 나를 싫어하는 건 아닐까 불안해져요.",
+      "history": [],
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "moderate",
+        "response_intent": "clarify",
+        "expression": "careful",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "clarify",
+          "open_question"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "친구의 답장이 늦을 때 나를 싫어하는 건 아닐까 하는 걱정이 드는군요.",
+        "question": "그때 가장 먼저 떠오르는 생각은 무엇인가요?"
+      }
+    },
+    {
+      "case": "reflection",
+      "current_week": 7,
+      "input": "지금 확인된 사실과 제가 예상한 일을 비교해서 생각을 정리하고 싶어요.",
+      "history": [
+        {
+          "role": "user",
+          "text": "생활비 납부일이 다가오는데 보수가 아직 들어오지 않아 걱정돼요."
+        },
+        {
+          "role": "assistant",
+          "text": "입금이 늦어져 마음이 불안하시군요. 가장 걱정되는 일은 무엇인가요?"
+        }
+      ],
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "moderate",
+        "response_intent": "explore",
+        "expression": "thinking",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "clarify",
+          "open_question"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "생활비 납부일은 다가오고 보수는 아직 들어오지 않은 상황에서, 확인된 사실과 예상한 일을 나눠 정리하고 싶으시군요.",
+        "question": "지금까지 확인된 사실은 무엇이고, 아직 일어나지 않았지만 예상하고 있는 일은 무엇인가요?"
+      }
+    },
+    {
+      "case": "comfort",
+      "current_week": 7,
+      "input": "불안한 마음이 커요. 지금은 해결책보다 제 마음을 알아주고 위로해 주셨으면 좋겠어요.",
+      "history": [
+        {
+          "role": "user",
+          "text": "생활비 납부일이 다가오는데 보수가 아직 들어오지 않아 걱정돼요."
+        },
+        {
+          "role": "assistant",
+          "text": "입금이 늦어져 마음이 불안하시군요. 가장 걱정되는 일은 무엇인가요?"
+        }
+      ],
+      "output": {
+        "user_emotion": "anxiety",
+        "emotion_intensity": "moderate",
+        "response_intent": "comfort",
+        "expression": "reassure",
+        "domain": "counseling",
+        "dialogue_moves": [
+          "acknowledge",
+          "reflect_emotion",
+          "listen"
+        ],
+        "intervention": null,
+        "used_user_fact_ids": [],
+        "used_app_fact_ids": [],
+        "definition_id": null,
+        "session_action": "continue",
+        "statement": "생활비 납부일은 다가오는데 보수는 아직 들어오지 않아 불안이 커지셨군요. 해결책을 찾기보다 지금 마음을 알아주길 바라신다는 것도 들었어요.",
+        "question": null
+      }
+    }
+  ]
+}

@@ -94,10 +94,10 @@ void main() {
   group('techniques are cumulative, never from a future week', () {
     const registry = ApprovedInterventionRegistry();
 
-    test('policiesUpTo is ordered most recent first and excludes future weeks', () {
+    test('policiesUpTo is ordered in learning order and excludes future weeks', () {
       expect(registry.policiesUpTo(3), isEmpty);
       expect(registry.policiesUpTo(4).map((p) => p.week), [4]);
-      expect(registry.policiesUpTo(7).map((p) => p.week), [7, 6, 5, 4]);
+      expect(registry.policiesUpTo(7).map((p) => p.week), [4, 5, 6, 7]);
     });
 
     for (var week = 4; week <= 8; week++) {

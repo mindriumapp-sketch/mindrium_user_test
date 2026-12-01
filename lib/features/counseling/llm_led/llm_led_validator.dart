@@ -143,8 +143,16 @@ class LlmLedValidator {
         !c.techniqueIds.contains(o.interventionId)) {
       v.add('unauthorized_intervention');
     }
+    if (o.interventionStep == 'prompt' && c.usesLearningProgression &&
+        c.techniqueIds.contains(o.interventionId) && o.interventionId != c.nextInterventionId) {
+      v.add('intervention_out_of_sequence');
+    }
     if (o.interventionStep == 'prompt' && o.interventionId == null) {
       v.add('prompt_without_intervention');
+    }
+    if (o.interventionStep == 'integration' && c.usesLearningProgression &&
+        o.interventionId != null && o.interventionId != c.pendingInterventionId) {
+      v.add('integration_without_matching_prompt');
     }
     if (o.interventionStep == 'integration' &&
         o.interventionId == null &&

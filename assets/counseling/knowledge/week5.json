@@ -121,6 +121,40 @@
       ]
     },
     {
+      "id": "week5_behavior_function_01",
+      "week": 5,
+      "type": "education",
+      "title": "같은 행동도 상황과 목적을 보고 이해하기",
+      "paragraphs": [
+        "행동의 겉모습만으로 직면이나 회피를 확정하지 않는다. 무엇을 피하거나 얻으려 했는지, 실제 위험과 필요한 휴식이 있는지 함께 본다.",
+        "확인이나 검색이 필요한 경우도 있다. 불안을 없애려고 반복하는지, 실제 필요한 정보를 얻기 위한 것인지 사용자가 말한 맥락에서 구분한다.",
+        "직면을 이유로 위험한 장소, 괴롭힘, 폭력, 의학적 위험을 견디도록 권하지 않는다. 지금 가능한 안전한 선택과 사용자의 의사를 우선한다.",
+        "행동을 바꾸는 새 노출 과제를 즉석에서 만들지 않는다. 학습한 행동 구분 범위에서 현재 행동을 돌아본다."
+      ],
+      "tags": [
+        "counseling_support",
+        "behavior",
+        "avoidance",
+        "confrontation"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "회피",
+        "직면",
+        "피하",
+        "확인",
+        "검색",
+        "안전",
+        "쉬고",
+        "쉬는",
+        "불편한 상황"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week5.json"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
       "id": "week5_confront_avoid_01",
       "week": 5,
       "type": "education",

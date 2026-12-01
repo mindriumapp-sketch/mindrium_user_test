@@ -1,5 +1,6 @@
 import 'package:gad_app_team/data/counseling/counseling_models.dart';
 import 'package:gad_app_team/data/counseling/episode_history.dart';
+import 'package:gad_app_team/data/counseling/user_thought_extractor.dart';
 
 import '../intervention_registry.dart';
 
@@ -87,8 +88,8 @@ class InterventionCandidate {
 /// `InterventionDecisionSelector`, so the boundary and the decision can't
 /// disagree (the Phase 9.2D failure mode).
 ///
-/// Candidates are every approved policy up to the current week, most
-/// recently introduced first (never a future week). The existing per-policy
+/// Candidates are every approved policy up to the current week, in learning
+/// order (never a future week). The existing per-policy
 /// gates still apply: not already used this session, its knowledge item is
 /// available, gain/loss needs an avoidance-shaped message, and maintenance
 /// needs a maintenance-shaped message or an effective-intervention record.
@@ -105,6 +106,7 @@ class InterventionCandidateResolver {
     required bool hasEffectiveIntervention,
     required ApprovedInterventionRegistry registry,
     EpisodeHistory episodes = EpisodeHistory.empty,
+    MindriumCounselingContext? userContext,
   }) {
     for (final policy in personalizedOrder(registry.policiesUpTo(currentWeek), episodes)) {
       if (InterventionEligibilityPredicates.alreadyUsed(recentMessages, policy)) {
@@ -118,6 +120,21 @@ class InterventionCandidateResolver {
         }
       }
       if (item == null) continue;
+      if (policy.interventionType == InterventionType.balancedThought &&
+          UserThoughtExtractor.roundWorryThought(UserThoughtExtractor.semanticContent(recentMessages)) == null &&
+          UserThoughtExtractor.thoughtShaped(userMessage) == null &&
+          UserThoughtExtractor.thoughtFromDiary(UserThoughtExtractor.firstDiary(userContext)?.text) == null) {
+        // 행동만 말한 상황을 억지로 생각 바꾸기로 끌고 가지 않는다.
+        continue;
+      }
+
+      if ((policy.interventionType == InterventionType.behaviorPatternReview ||
+           policy.interventionType == InterventionType.consequenceReview) &&
+          !InterventionEligibilityPredicates.looksLikeBehavior(userMessage) &&
+          UserThoughtExtractor.roundWorryThought(UserThoughtExtractor.semanticContent(recentMessages)) == null &&
+          UserThoughtExtractor.thoughtShaped(userMessage) == null) {
+        continue;
+      }
       if (policy.interventionType == InterventionType.gainLossReview &&
           !InterventionEligibilityPredicates.looksLikeAvoidance(userMessage)) {
         continue;
@@ -133,29 +150,25 @@ class InterventionCandidateResolver {
   }
 
   /// Personalization (2026-10-02): the same approved candidates, reordered by
-  /// this user's episodes — techniques credited before come first (most
-  /// credited first), techniques tried but never credited go last, the rest
-  /// keep most-recent-week-first. Approval, week limits and gates are
+  /// this user's episodes — learning order comes first. Past outcomes only
+  /// break ties between techniques introduced in the same week. Approval, week limits and gates are
   /// unchanged; only the order is.
   static List<ApprovedInterventionPolicy> personalizedOrder(
     List<ApprovedInterventionPolicy> policies,
     EpisodeHistory episodes,
   ) {
-    if (episodes.isEmpty) return policies;
+    // 학습 순서를 우선한다. 이전 성과는 같은 주차 후보 사이에서만 참고한다.
     final effective = episodes.effectiveTechniqueIds;
     final ineffective = episodes.ineffectiveTechniqueIds;
-    int rank(ApprovedInterventionPolicy p) {
-      final i = effective.indexOf(p.requiredId);
-      if (i >= 0) return i;
-      if (ineffective.contains(p.requiredId)) return 1000;
-      return 500;
+    int rank(ApprovedInterventionPolicy policy) {
+      final index = effective.indexOf(policy.requiredId);
+      if (index >= 0) return index;
+      return ineffective.contains(policy.requiredId) ? 1000 : 500;
     }
-    final indexed = policies.indexed.toList()
-      ..sort((a, b) {
-        final r = rank(a.$2).compareTo(rank(b.$2));
-        return r != 0 ? r : a.$1.compareTo(b.$1);
-      });
-    return [for (final (_, p) in indexed) p];
+    return [...policies]..sort((a, b) {
+      final week = a.week.compareTo(b.week);
+      return week != 0 ? week : rank(a).compareTo(rank(b));
+    });
   }
 }
 

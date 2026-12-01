@@ -1,3 +1,4 @@
+import 'package:gad_app_team/common/app_usage_question.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,42 @@ void main() {
       expect(intent.needsCounseling, isFalse);
       expect(intent.needsAppGuidance, isTrue);
     });
+  });
+
+  test('일기 보는 방법은 상담 중에도 앱 사용법으로 분류한다', () {
+    for (final text in [
+      '일기를 어떻게 보는지 알려줘',
+      '내 일기는 어디서 볼 수 있어?',
+      '지난 일기 보는 법 알려줘',
+      '걱정 일기를 어떻게 봐?',
+    ]) {
+      for (final inProgress in [false, true]) {
+        final intent = router.detect(text, counselingInProgress: inProgress);
+        expect(intent.needsAppGuidance, isTrue, reason: text);
+        expect(intent.needsCounseling, isFalse, reason: text);
+      }
+    }
+  });
+
+  test('이미 작성한 일기 조회와 새 일기 작성을 구분한다', () {
+    for (final text in [
+      '작성한 일기를 어떻게 확인해?',
+      '작성했던 일기는 어디서 봐?',
+      '전에 쓴 일기를 어떻게 봐?',
+      '써 둔 일기는 어디서 확인해?',
+      '작성해 놓은 일기를 어디서 봐?',
+    ]) {
+      expect(isDiaryViewingQuestion(text), isTrue, reason: text);
+    }
+    for (final text in [
+      '일기는 어디서 작성해?',
+      '일기 쓰는 방법을 알려줘',
+      '작성한 일기를 어떻게 수정해?',
+      '전에 쓴 일기를 어디서 삭제해?',
+      '내 일기를 분석해줘',
+    ]) {
+      expect(isDiaryViewingQuestion(text), isFalse, reason: text);
+    }
   });
 
   group('mixed', () {

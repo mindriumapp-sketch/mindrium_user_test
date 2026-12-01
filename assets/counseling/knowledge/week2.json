@@ -3,6 +3,37 @@
   "week": 2,
   "items": [
     {
+      "id": "week2_abc_distinction_01",
+      "week": 2,
+      "type": "education",
+      "title": "사건과 예상과 감정을 혼동하지 않기",
+      "paragraphs": [
+        "A는 관찰한 사건, B는 그 사건에 붙인 해석이나 예상, C는 그때의 감정·몸의 반응·행동이다. 생각 때문에 모든 일이 생겼다거나 사용자가 감정을 잘못 만들었다는 뜻이 아니다.",
+        "예를 들어 답장이 아직 오지 않았다는 것은 관찰한 상황이고, 상대가 나를 싫어한다는 것은 해석이다. 불안하거나 계속 휴대전화를 확인했다면 각각 감정과 행동으로 구분할 수 있다.",
+        "이미 말한 항목을 다시 요구하지 않는다. 빠진 부분이 상담에 필요할 때만 하나씩 확인하고, 실제로 겪은 일과 예상하는 일을 섞지 않는다."
+      ],
+      "tags": [
+        "counseling_support",
+        "abc_model",
+        "diary"
+      ],
+      "source": "docs/counseling/knowledge_review.md",
+      "retrieval_cues": [
+        "사실",
+        "사건",
+        "상황",
+        "생각과 감정",
+        "ABC",
+        "abc",
+        "일기",
+        "답장이"
+      ],
+      "references": [
+        "tools/cbt_corpus/curated/week2.json#week2_abc_model_01"
+      ],
+      "review_status": "demo_editorial_review"
+    },
+    {
       "id": "week2_abc_example_01",
       "week": 2,
       "type": "example_bank",
@@ -40,7 +71,7 @@
       "type": "education",
       "title": "ABC 모델이란?",
       "paragraphs": [
-        "ABC 모델은 인지행동치료(CBT)에서 사용되는 대표적인 기법 중 하나로, 사람의 정서적 반응과 행동이 특정 사건 자체보다는 그 사건에 대한 생각(믿음)에 의해 결정된다는 개념을 바탕으로 합니다.",
+        "ABC 모델은 사건과 그 사건에 대한 해석, 감정·신체 반응·행동의 연결을 살펴보는 인지행동치료의 틀입니다. 같은 사건에서도 해석에 따라 반응이 달라질 수 있지만, 모든 감정이 생각 하나로 결정되거나 사용자가 잘못 생각해서 생긴다는 뜻은 아닙니다.",
         "이 모델은 심리학자 앨버트 엘리스가 1950년대에 개발한 합리적 정서행동치료(REBT)의 핵심 구성 요소로 소개되었습니다.",
         "Mindrium에서는 걱정 일기를 매일 작성하면서 ABC 모델을 기반으로 기록합니다.",
         "A는 사건(Activating Event), B는 생각(Belief), C는 결과(Consequence)를 뜻하며, C는 다시 신체 반응·감정·행동으로 나누어 기록합니다."

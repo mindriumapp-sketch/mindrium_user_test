@@ -84,3 +84,16 @@ python3 tools/cbt_corpus/extract_candidates.py | less
 필드에 있어 코퍼스에 포함되어 있다. 따라서 현재 모든 항목의
 `conversational_guidance_available` 은 true 다. 원고 없이 오디오만 있는 콘텐츠가
 추가되면 그 항목만 false 로 두면 된다.
+
+## 2026-12-01 상담 자료 보완
+
+총 99개 항목이며, 그중 14개는 `counseling_support` 태그를 가진 대화 보충 자료다.
+이 태그는 새 기법 승인을 뜻하지 않는다. 추가 원본은 `curated/conversation_support.json`,
+교육 슬라이드와 별도로 관리하는 상담용 문구 편집은 `editorial_overrides.json`에 있다.
+`source`는 원래 출처이며 `editorial_review`에는 편집 근거가 남는다.
+
+보충 항목의 `retrieval_cues`는 관련 발화를 찾는 짧은 표현, `references`는 대조한 문서,
+`review_status: demo_editorial_review`는 편집 검토 상태다. 전문가의 임상 승인 표시가 아니다.
+원격 AI 경로에서 공통 경계를 포함해 최대 4개, 항목마다 최대 900자만 읽는다.
+기존 일반 검색은 보충 자료를 제외하며, 기법 승인 목록과 사용자 사실은 늘리지 않는다.
+자세한 검토 결과와 한계는 [상담 자료 검토](../../docs/counseling/knowledge_review.md)를 참고한다.

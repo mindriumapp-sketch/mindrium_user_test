@@ -381,7 +381,7 @@ void main() {
     ];
     final request = PolicyBoundaryRequest(
       currentState: CounselingState.intervention,
-      userMessage: '생각을 바꾸는 게 잘 안 돼요.',
+      userMessage: '문을 안 잠가서 문제가 생기면 모두 제 잘못일 것 같아요.',
       recentMessages: const [],
       currentWeek: 4,
       interventionRegistry: const ApprovedInterventionRegistry(),

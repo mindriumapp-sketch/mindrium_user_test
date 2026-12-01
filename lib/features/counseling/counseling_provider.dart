@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:gad_app_team/common/app_usage_question.dart';
 import 'package:gad_app_team/chatbot/affective/response_move.dart';
 import 'package:gad_app_team/chatbot/affective/affect_signal.dart';
-import 'package:gad_app_team/chatbot/affective/affect_signal_detector.dart';
+import 'package:gad_app_team/chatbot/affective/empathic_presentation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:gad_app_team/data/api/counseling_respond_api.dart';
 import 'package:gad_app_team/data/counseling/cbt_knowledge_repository.dart';
@@ -12,9 +13,12 @@ import 'package:gad_app_team/data/counseling/counseling_models.dart';
 import 'package:gad_app_team/data/counseling/counseling_patterns.dart';
 import 'package:gad_app_team/data/counseling/mindrium_context_builder.dart';
 import 'package:gad_app_team/data/api/counseling_sessions_api.dart';
+import 'package:gad_app_team/data/api/counseling_transcript_api.dart';
 import 'package:gad_app_team/data/counseling/counseling_session_summary.dart';
 import 'package:gad_app_team/data/counseling/counseling_session_record.dart';
 import 'package:gad_app_team/data/counseling/episode_history.dart';
+import 'package:gad_app_team/data/counseling/transcript_history.dart';
+import 'package:gad_app_team/data/counseling/counseling_memory_search.dart';
 import 'package:gad_app_team/data/counseling/previous_session.dart';
 import 'package:gad_app_team/data/counseling/retrieval_summary.dart';
 import 'package:gad_app_team/data/counseling/user_thought_extractor.dart';
@@ -55,6 +59,9 @@ class CounselingProvider extends ChangeNotifier {
 
   /// 세션 요약을 서버에 남긴다. 없으면 저장하지 않고 상담만 진행한다.
   final CounselingSessionsApi? sessionsApi;
+  final CounselingTranscriptApi? transcriptApi;
+  final Future<List<PreviousTranscript>> Function()? loadTranscripts;
+  final Future<CounselingMemorySearchResult> Function(String query)? searchMemory;
 
   /// Phase 14.X: the Bounded LLM-led path. When set, each non-crisis turn
   /// goes to it first; a timeout, error or validator rejection falls back to
@@ -86,16 +93,9 @@ class CounselingProvider extends ChangeNotifier {
     sessionId: _session.sessionId,
   );
 
-  DateTime _startedAt = DateTime.now();
 
   /// 정상 종료로 이미 저장했는지. 화면 이탈 스냅샷이 덮어쓰지 않게 한다.
   bool _savedAsCompleted = false;
-
-  /// core thought 가 어디서 나왔는지. 다음 세션에서 근거를 추적하는 데 쓴다.
-  String? _coreThoughtSource;
-
-  /// 마지막으로 관찰한 정서 라벨.
-  String? _lastSignalLabel;
 
   /// pause/dispose/closing 저장이 겹쳐도 서버에는 순서대로 보낸다.
   Future<void> _persistQueue = Future<void>.value();
@@ -105,11 +105,13 @@ class CounselingProvider extends ChangeNotifier {
   /// 이번 상담에서 참고할 지난 완료 세션.
   PreviousSession? _previousSession;
   EpisodeHistory _episodeHistory = EpisodeHistory.empty;
+  TranscriptHistory _transcriptHistory = TranscriptHistory.empty;
+  final Map<String, CounselingMemorySearchResult> _memorySearchCache = {};
 
   MindriumCounselingContext? _withEpisodes(MindriumCounselingContext? ctx) {
-    if (_episodeHistory.isEmpty) return ctx;
+    if (_episodeHistory.isEmpty && _transcriptHistory.isEmpty) return ctx;
     return (ctx ?? MindriumCounselingContext(currentWeek: _session.currentWeek))
-        .withEpisodes(_episodeHistory);
+        .withEpisodes(_episodeHistory).withTranscripts(_transcriptHistory);
   }
 
   /// 지난 세션에서 이어받은 미해결 주제.
@@ -122,6 +124,9 @@ class CounselingProvider extends ChangeNotifier {
     AppGuideRepository? appGuideRepository,
     this.contextBuilder,
     this.sessionsApi,
+    this.transcriptApi,
+    this.loadTranscripts,
+    this.searchMemory,
     this.llmLedApi,
     this.patternIntentApi,
     this.previousSessionSelector = const PreviousSessionSelector(),
@@ -136,6 +141,10 @@ class CounselingProvider extends ChangeNotifier {
   List<CounselingMessage> get messages => List.unmodifiable(_messages);
   CounselingState get state => _session.state;
   bool get isGenerating => _isGenerating;
+
+  /// 답변은 도착했지만 저장을 기다리는 상태와 실제 생성 대기를 구분한다.
+  bool get isAwaitingAssistant => _isGenerating &&
+      (_messages.isEmpty || _messages.last.isUser);
   bool get isReady => _isReady;
 
   /// Phase 13.5: the session is over only once the closing handshake is
@@ -160,6 +169,14 @@ class CounselingProvider extends ChangeNotifier {
   /// A가 답했으면 A 응답 기준이다.
   ResponseMove _lastResponseMove = ResponseMove.other;
   ResponseMove get lastResponseMove => _lastResponseMove;
+  AvatarExpression? _modelExpression;
+  AvatarExpression _lastAvatarExpression = AvatarExpression.neutral;
+  AvatarExpression get lastAvatarExpression => _lastAvatarExpression;
+  final Map<String, AvatarExpression> _messageAvatarExpressions = {};
+
+  /// 최종 답변에 확정된 표정. 화면의 대기 표정과 별도로 관리한다.
+  AvatarExpression avatarExpressionForMessage(String messageId) =>
+      _messageAvatarExpressions[messageId] ?? AvatarExpression.neutral;
 
   /// 지금까지 누적된 세션 요약.
   CounselingSessionSummary get sessionSummary => _memory.summary;
@@ -215,7 +232,9 @@ class CounselingProvider extends ChangeNotifier {
       ),
     );
 
+    _messageAvatarExpressions[_messages.last.id] = AvatarExpression.profile;
     _isReady = true;
+    unawaited(_saveTranscript());
     notifyListeners();
   }
 
@@ -231,7 +250,7 @@ class CounselingProvider extends ChangeNotifier {
     String? userMessage,
   }) async {
     final builder = contextBuilder;
-    if (builder == null) return null;
+    if (builder == null) return _withEpisodes(null);
 
     try {
       return _withEpisodes(
@@ -251,6 +270,7 @@ class CounselingProvider extends ChangeNotifier {
     if (trimmed.isEmpty || _isGenerating) return;
 
     _isGenerating = true;
+    _modelExpression = null;
     _pendingUiAction = null;
     _pendingUiActionMessageId = null;
 
@@ -263,6 +283,7 @@ class CounselingProvider extends ChangeNotifier {
           createdAt: DateTime.now(),
         ),
       );
+      unawaited(_saveTranscript());
       notifyListeners();
 
       // 세션 진입 시점 컨텍스트는 아직 이번 발화의 주제를 모른다. 즉시 공감이
@@ -275,6 +296,8 @@ class CounselingProvider extends ChangeNotifier {
         _session.userContext = await _buildContext(userMessage: trimmed);
       }
 
+      await _searchPreviousMemory(trimmed);
+
       // 요약은 즉시 공감과 세션 기억이 함께 쓴다. harness 도 같은 요약을 만들지만
       // 그건 모델 응답 경로라 더 늦게 도착하고, 공감은 기다릴 수 없다.
       final summary = harness.retrievalSummaryBuilder.build(
@@ -285,12 +308,7 @@ class CounselingProvider extends ChangeNotifier {
         carriedUnfinishedIssue: _carriedUnfinishedIssue,
       );
       _lastRetrievalSummary = summary;
-      if (summary.currentThought != null) {
-        _coreThoughtSource ??=
-            UserThoughtExtractor.evaluativeThought(trimmed) != null
-                ? 'current_utterance'
-                : 'recent_message';
-      }
+
 
       // 컨텍스트는 위에서 이미 이번 발화 기준으로 다시 선택했다.
       final result = await _handleTurnLlmLedFirst(trimmed);
@@ -311,27 +329,45 @@ class CounselingProvider extends ChangeNotifier {
         result.assistantMessage.closingStep == ClosingStep.finalized &&
         !isSessionFinalized;
     _messages.add(result.assistantMessage);
+    unawaited(_saveTranscript());
     _pendingUiAction = result.uiAction;
     _pendingUiActionMessageId =
         result.uiAction == null ? null : result.assistantMessage.id;
     _lastSafetyLevel = result.safety.level;
-    if (!result.handledBySafety) {
-      final cue = const AffectSignalDetector().detect(userMessage: userText);
-      if (cue.label != AffectLabel.neutral &&
-          cue.label != AffectLabel.uncertain) {
-        _lastSignalLabel = cue.label.name;
-      }
+    if (_modelExpression == null) {
+      _lastResponseMove = ResponseMove.fromMessage(
+        result.assistantMessage,
+        appGuide: result.promptVersion.startsWith('app_guide'),
+      );
     }
+    _lastAvatarExpression = !result.safety.isNormal
+        ? AvatarExpression.neutral
+        : _modelExpression ?? EmpathicPresentation.fallback(
+            _lastResponseMove,
+            credited: result.assistantMessage.interventionCredited,
+            // 일반 질문은 중립이다. 구체적인 성찰 목표가 있는 경우만 thinking.
+            exploring: result.assistantMessage.dialogueAct == DialogueAct.socraticQuestion &&
+                result.assistantMessage.dialogueGoalId != null,
+          );
+
+    _messageAvatarExpressions[result.assistantMessage.id] = _lastAvatarExpression;
     _recordTurn(userText, result);
     _session.messages
       ..clear()
       ..addAll(_messages);
+    // 표정과 답변을 먼저 알린다. 저장 지연이 생성 중 얼굴을 붙잡지 않게 한다.
+    notifyListeners();
     if (finalizedNow) await _persistSession('completed');
   }
 
   /// Phase 14.X: the LLM-led path first, the deterministic path when it
   /// does not produce an accepted turn. Logs one line per turn (no text).
   Future<CounselingTurnResult> _handleTurnLlmLedFirst(String userText) async {
+    // 명시적인 사용법 질문을 원격 분석 분류기가 다시 분석으로 바꾸지 못하게 한다.
+    if (isAppUsageQuestion(userText)) {
+      final safety = await harness.safetyGate.evaluate(userText);
+      if (safety.isNormal) return _committedA(await _turn(userText));
+    }
     var isPatternRequest = CounselingPatterns.explicitlyRequested(userText);
     final api = llmLedApi;
     final optedOut = _messages
@@ -378,6 +414,7 @@ class CounselingProvider extends ChangeNotifier {
     if (b.result != null) {
       _logLlmLed(b, null, endToEnd.elapsedMilliseconds);
       final o = b.output;
+      _modelExpression = o?.expression ?? AvatarExpression.neutral;
       _lastResponseMove =
           o == null
               ? ResponseMove.fromMessage(b.result!.assistantMessage)
@@ -474,6 +511,7 @@ class CounselingProvider extends ChangeNotifier {
   }
 
   CounselingTurnResult _committedA(CounselingTurnResult a) {
+    _modelExpression = null;
     _lastResponseMove = ResponseMove.fromMessage(
       a.assistantMessage,
       appGuide: a.promptVersion.startsWith('app_guide'),
@@ -486,7 +524,7 @@ class CounselingProvider extends ChangeNotifier {
   void _logLlmLed(LlmLedTurn b, int? fallbackMs, int endToEndMs) {
     final o = b.output;
     debugPrint(
-      'LLM_LED ${jsonEncode({'session': pseudonymize(_session.sessionId), 'turn': _messages.where((m) => m.isUser).length, 'status': b.status, 'group': b.group, 'request_status': b.requestStatus, 'http_status': b.failure?.httpStatus, 'retry_after': b.failure?.retryAfter, 'provider_request_id': b.failure?.providerRequestId, 'reject_cause': b.failure?.cause, 'finish_reason': b.failure?.finishReason, 'fallback': b.result == null, 'latency_ms': b.latencyMs, 'domain': o?.domain, 'moves': o?.moves, 'session_action': o?.sessionAction, 'intervention_step': o?.interventionStep, 'primary_rejection': b.primaryRejection, 'violations': b.violations, ...b.timing, 'fallback_ms': fallbackMs, 'end_to_end_ms': endToEndMs})}',
+      'LLM_LED ${jsonEncode({'session': pseudonymize(_session.sessionId), 'turn': _messages.where((m) => m.isUser).length, 'status': b.status, 'group': b.group, 'request_status': b.requestStatus, 'http_status': b.failure?.httpStatus, 'retry_after': b.failure?.retryAfter, 'provider_request_id': b.failure?.providerRequestId, 'reject_cause': b.failure?.cause, 'finish_reason': b.failure?.finishReason, 'fallback': b.result == null, 'latency_ms': b.latencyMs, 'domain': o?.domain, 'moves': o?.moves, 'expression': b.result != null ? o?.expression.id : null, 'prompt_version': b.result?.promptVersion, 'session_action': o?.sessionAction, 'intervention_step': o?.interventionStep, 'primary_rejection': b.primaryRejection, 'violations': b.violations, ...b.timing, 'fallback_ms': fallbackMs, 'end_to_end_ms': endToEndMs})}',
     );
   }
 
@@ -500,30 +538,74 @@ class CounselingProvider extends ChangeNotifier {
         ),
       );
 
+  /// 기간 제한 없이 관련된 과거 상담을 서버에서 찾는다. 같은 주제는 캐시한다.
+  Future<void> _searchPreviousMemory(String query) async {
+    if (searchMemory == null && transcriptApi == null) return;
+    if (isAppUsageQuestion(query) || ClosingDecisionSelector.isExplicitEnd(query) ||
+        CounselingPatterns.rejectsAnalysis(query) ||
+        _messages.where((message) => message.isUser).any((message) => CounselingPatterns.optedOut(message.text))) {
+      return;
+    }
+    final topics = TranscriptHistory.queryTopics(query).toList()..sort();
+    if (topics.isEmpty) return;
+    final safety = await harness.safetyGate.evaluate(query);
+    if (!safety.isNormal) return;
+    final key = topics.join('|');
+    try {
+      var result = _memorySearchCache[key];
+      if (result == null) {
+        result = await (searchMemory != null
+            ? searchMemory!(query)
+            : transcriptApi!.searchMemory(query, excludeSessionId: _session.sessionId))
+            .timeout(const Duration(seconds: 3));
+        if (_memorySearchCache.length >= 8) _memorySearchCache.remove(_memorySearchCache.keys.first);
+        _memorySearchCache[key] = result;
+      }
+      final newSessions = result.sessions.where((s) => s.sessionId != _session.sessionId).toList();
+      final sessions = {for (final s in _episodeHistory.episodes) s.sessionId: s};
+      for (final s in newSessions) { sessions[s.sessionId] = s; }
+      final ids = {...newSessions.map((s) => s.sessionId), ..._episodeHistory.episodes.map((s) => s.sessionId)};
+      _episodeHistory = EpisodeHistory.fromSessions(ids.take(50).map((id) => sessions[id]!).toList());
+      _transcriptHistory = _transcriptHistory.merge(result.transcripts.where((t) => t.sessionId != _session.sessionId).toList());
+      _previousSession = previousSessionSelector.selectPrimary(_episodeHistory.episodes);
+      _carriedUnfinishedIssue = previousSessionSelector.selectUnfinishedIssue(_episodeHistory.episodes, primary: _previousSession);
+      _session.userContext = _withEpisodes(_session.userContext);
+    } catch (e) {
+      debugPrint('[CounselingProvider] 과거 상담 검색 실패: ${e.runtimeType}');
+    }
+  }
+
   /// 지난 상담 기록을 읽어 참고 대상을 정한다.
   ///
   /// 완료 세션을 우선하고, 중단 세션은 미해결 주제만 보조로 받는다.
   /// 조회에 실패해도 상담을 막지 않는다.
   Future<void> _loadPreviousSession() async {
-    final api = sessionsApi;
-    if (api == null) return;
-
-    try {
-      final rows = await api.listSessions(limit: 10);
-      final sessions = rows.map(PreviousSession.fromJson).toList();
-
-      // 개인화: 지난 에피소드를 결정 근거로 둔다(기법 순서, 이전 대안 상기).
-      _episodeHistory = EpisodeHistory.fromSessions(sessions);
-      _session.userContext = _withEpisodes(_session.userContext);
-
-      _previousSession = previousSessionSelector.selectPrimary(sessions);
-      _carriedUnfinishedIssue = previousSessionSelector.selectUnfinishedIssue(
-        sessions,
-        primary: _previousSession,
-      );
-    } on Object catch (e) {
-      debugPrint('[CounselingProvider] 지난 세션 조회 실패: $e');
-    }
+    var sessions = <PreviousSession>[];
+    await Future.wait([
+      () async {
+        final api = sessionsApi;
+        if (api == null) return;
+        try {
+          sessions = (await api.listSessions(limit: 10)).map(PreviousSession.fromJson).toList();
+        } catch (e) {
+          debugPrint('[CounselingProvider] 지난 요약 조회 실패: ${e.runtimeType}');
+        }
+      }(),
+      () async {
+        try {
+          final records = loadTranscripts != null
+              ? await loadTranscripts!()
+              : await transcriptApi?.listRecent(excludeSessionId: _session.sessionId) ?? <PreviousTranscript>[];
+          _transcriptHistory = TranscriptHistory(records.where((r) => r.sessionId != _session.sessionId).toList());
+        } catch (e) {
+          debugPrint('[CounselingProvider] 지난 원문 조회 실패: ${e.runtimeType}');
+        }
+      }(),
+    ]);
+    _episodeHistory = EpisodeHistory.fromSessions(sessions);
+    _session.userContext = _withEpisodes(_session.userContext);
+    _previousSession = previousSessionSelector.selectPrimary(sessions);
+    _carriedUnfinishedIssue = previousSessionSelector.selectUnfinishedIssue(sessions, primary: _previousSession);
   }
 
   /// 세션 요약을 서버에 저장한다.
@@ -557,8 +639,6 @@ class CounselingProvider extends ChangeNotifier {
     final record = CounselingSessionRecord.build(
       summary: summary,
       messages: _session.messages,
-      coreThoughtSource: _coreThoughtSource,
-      affect: _lastSignalLabel,
     );
     final facts = record.facts;
     if (_lastPersistedTurnCount == summary.turnCount &&
@@ -571,23 +651,14 @@ class CounselingProvider extends ChangeNotifier {
         sessionId: _session.sessionId,
         week: _session.currentWeek,
         completionStatus: status,
-        startedAt: _startedAt,
         endedAt: DateTime.now(),
-        finalState: _session.state.wireName,
-        safetyLevel: _lastSafetyLevel.name,
         mainConcern: record.mainConcern,
         coreThought: facts.coreThought,
-        coreThoughtSource: record.coreThoughtSource,
         alternativeThought: facts.alternativeThought,
-        affect: record.affect,
-        sudStart: facts.sudStart,
-        sudEnd: facts.sudEnd,
         interventionUsed: summary.interventionUsed,
-        activityRecommended: summary.activityRecommended,
-        unfinishedIssue: facts.unfinishedIssue,
         interventionOutcome: record.interventionOutcome,
         provenanceIds: summary.provenanceIds,
-        turnCount: summary.turnCount,
+        evidenceMessageIds: record.evidenceMessageIds,
       );
       _lastPersistedTurnCount = summary.turnCount;
       _lastPersistedStatus = status;
@@ -599,8 +670,21 @@ class CounselingProvider extends ChangeNotifier {
 
   /// 사용자가 화면을 벗어날 때 호출한다.
   ///
-  /// 이미 정상 종료로 저장했으면 아무 일도 하지 않는다.
-  Future<void> finalizeIfIncomplete() => _persistSession('interrupted');
+  /// 요약이 정상 종료로 저장됐으면 유지하고, 남은 원문 전송은 다시 시도한다.
+  Future<void> finalizeIfIncomplete() async {
+    await Future.wait([
+      _saveTranscript(),
+      _persistSession('interrupted'),
+    ]);
+  }
+
+  Future<void> _saveTranscript() async {
+    await transcriptApi?.save(
+      sessionId: _session.sessionId,
+      week: _session.currentWeek,
+      messages: List.of(_messages),
+    );
+  }
 
   /// 이번 턴에서 확인된 사실을 세션 기억에 남긴다.
   ///
@@ -651,16 +735,20 @@ class CounselingProvider extends ChangeNotifier {
         currentWeek: _session.currentWeek,
       );
       _messages.clear();
+      _messageAvatarExpressions.clear();
+      _modelExpression = null;
+      _lastAvatarExpression = AvatarExpression.neutral;
+      _lastResponseMove = ResponseMove.other;
+      _lastSafetyLevel = SafetyLevel.normal;
       _pendingUiAction = null;
       _pendingUiActionMessageId = null;
       _savedAsCompleted = false;
-      _startedAt = DateTime.now();
       _persistQueue = Future<void>.value();
       _lastPersistedTurnCount = -1;
       _lastPersistedStatus = null;
-      _coreThoughtSource = null;
-      _lastSignalLabel = null;
       _previousSession = null;
+      _transcriptHistory = TranscriptHistory.empty;
+      _memorySearchCache.clear();
       _carriedUnfinishedIssue = null;
       _lastRetrievalSummary = null;
       _memory = CounselingSessionMemory(sessionId: _session.sessionId);

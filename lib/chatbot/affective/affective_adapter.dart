@@ -4,7 +4,7 @@ import 'package:gad_app_team/features/counseling/safety_gate.dart';
 import 'affect_signal.dart';
 import 'response_move.dart';
 
-/// 신호를 상담사의 태도로 옮긴다.
+/// 예전 어휘·단계 중심 규칙의 호환 어댑터. 현재 화면은 LLM 표정을 사용한다.
 ///
 /// 핵심 규칙: 사용자의 감정을 그대로 되비추지 않는다.
 /// distressed 사용자에게 상담사가 distressed 표정을 보이면 안 된다. concerned 다.
@@ -57,17 +57,31 @@ class AffectiveAdapter {
     required CounselingState state,
     SafetyLevel safetyLevel = SafetyLevel.normal,
     String? replyText,
+    bool? interventionCredited,
   }) {
     if (safetyLevel != SafetyLevel.normal) return AvatarExpression.attentive;
     if (move == ResponseMove.repair) return AvatarExpression.concerned;
     if (signal.label == AffectLabel.distressed) return AvatarExpression.concerned;
-    if (signal.label == AffectLabel.anxious && move == ResponseMove.empathize) {
-      return AvatarExpression.warm;
-    }
-    if (signal.label == AffectLabel.positive || move == ResponseMove.integrate) {
+    if (signal.trajectory == AffectTrajectory.improving) {
       return AvatarExpression.encouraging;
     }
-    if (move == ResponseMove.appGuide || move == ResponseMove.closing) return AvatarExpression.warm;
+    if (signal.label == AffectLabel.anxious &&
+        signal.confidence >= policy.spikeThreshold) {
+      return AvatarExpression.concerned;
+    }
+    if (move == ResponseMove.appGuide || move == ResponseMove.closing) {
+      return AvatarExpression.warm;
+    }
+    if (signal.label == AffectLabel.anxious) {
+      if (move == ResponseMove.empathize) return AvatarExpression.warm;
+      // 기법 단계의 기본 미소가 사용자의 현재 걱정을 덮지 않게 한다.
+      return AvatarExpression.attentive;
+    }
+    if (signal.label == AffectLabel.positive) return AvatarExpression.encouraging;
+    if (move == ResponseMove.integrate) {
+      return interventionCredited == false
+          ? AvatarExpression.warm : AvatarExpression.encouraging;
+    }
     // 보조 신호 (예전 규칙에서 가져옴): 앞의 규칙이 정하지 못했을 때만 상담사
     // 답의 톤을 본다. 추가 모델 호출 없이 어휘로만 본다.
     final tone = _replyTone(replyText);
@@ -128,6 +142,9 @@ class AffectiveAdapter {
         return AvatarExpression.warm;
       case AvatarExpression.encouraging:
         return AvatarExpression.warm;
+      case AvatarExpression.careful:
+      case AvatarExpression.surprised:
+      case AvatarExpression.profile:
       case AvatarExpression.concerned:
         // 걱정하는 표정은 유지되는 편이 자연스럽다. 억지로 바꾸지 않는다.
         return null;

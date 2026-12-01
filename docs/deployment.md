@@ -1,6 +1,6 @@
 # 데모 서버 배포 절차
 
-기준: 2026-11-13, 프롬프트 `respond_v15`. 이미지 빌드와 환경 변수 목록은 [`../backend/app/README.md`](../backend/app/README.md)에 있다.
+기준: 2026-11-30, 프롬프트 `respond_v16`. 이미지 빌드와 환경 변수 목록은 [`../backend/app/README.md`](../backend/app/README.md)에 있다.
 이 문서는 **배포용 OpenAI 키를 개발용과 분리해서** 올리는 순서와 확인 기준을 모은다.
 
 ## 1. 키를 다루는 원칙
@@ -75,7 +75,7 @@ MONGO_URI=<위와 같은 주소> DB_NAME=mindrium_demo DEMO_PASSWORD='<데모 �
 BASE=http://127.0.0.1:8090 DEMO_PASSWORD='<데모 비밀번호>' tools/demo/preflight.sh
 ```
 
-`preflight.sh`는 마지막에 `/counseling/respond`를 한 번 호출해 `prompt_version == respond_v15`를 확인한다. 키가 틀리면 여기서 실패한다.
+`preflight.sh`는 마지막에 `/counseling/respond`를 한 번 호출해 `prompt_version == respond_v16`를 확인한다. 키가 틀리면 여기서 실패한다.
 시드 스크립트를 다시 돌리면 데모 계정 기록이 초기화된다.
 
 ### 3.5 외부 서버에 올리기
@@ -109,11 +109,11 @@ BASE=http://<서버>:<포트> DEMO_PASSWORD='<데모 비밀번호>' tools/demo/p
    docker run -d --name mindrium-backend --restart unless-stopped \
      --env-file /opt/mindrium/.env -p 8070:8070 mindrium-backend:<태그>
    ```
-5. `tools/demo/preflight.sh`로 `respond_v15` 응답을 확인한다.
+5. `tools/demo/preflight.sh`로 `respond_v16` 응답을 확인한다.
 
 ## 5. 배포 후 통과 기준
 
-- [ ] `preflight.sh`가 `상담 모델 응답 (respond_v15, OpenAI 키 정상)`을 낸다
+- [ ] `preflight.sh`가 `상담 모델 응답 (respond_v16, OpenAI 키 정상)`을 낸다
 - [ ] 앱에서 상담 5턴 이상. `LLM_LED` 로그 그룹이 대부분 `direct`이고 `transport_fallback`이 없다
 - [ ] 서버 로그에 `OPENAI_API_KEY not configured`, `counseling_respond: fail reason=http_401`, `http_429`가 없다
 - [ ] 서버 DB(`mindrium_demo`)에 새 상담 요약이 저장된다

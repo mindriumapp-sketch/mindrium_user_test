@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gad_app_team/chatbot/affective/affect_signal.dart';
 import 'package:gad_app_team/data/api/counseling_sessions_api.dart';
 import 'package:gad_app_team/data/api/counseling_respond_api.dart';
 import 'package:gad_app_team/data/counseling/local_cbt_knowledge_repository.dart';
@@ -25,23 +26,14 @@ class _FakeSessionsApi implements CounselingSessionsApi {
     required String sessionId,
     required int week,
     required String completionStatus,
-    required DateTime startedAt,
     required DateTime endedAt,
-    String? finalState,
-    String? safetyLevel,
     String? mainConcern,
     String? coreThought,
-    String? coreThoughtSource,
     String? alternativeThought,
-    String? affect,
-    int? sudStart,
-    int? sudEnd,
     String? interventionUsed,
-    String? activityRecommended,
-    String? unfinishedIssue,
     String? interventionOutcome,
     List<String> provenanceIds = const [],
-    int turnCount = 0,
+    Map<String, String> evidenceMessageIds = const {},
   }) async {
     if (fail) throw StateError('network');
     if (saveGate != null) await saveGate!.future;
@@ -49,19 +41,13 @@ class _FakeSessionsApi implements CounselingSessionsApi {
       'session_id': sessionId,
       'completion_status': completionStatus,
       'week': week,
-      'final_state': finalState,
       'main_concern': mainConcern,
       'core_thought': coreThought,
-      'core_thought_source': coreThoughtSource,
       'alternative_thought': alternativeThought,
-      'affect': affect,
-      'sud_start': sudStart,
-      'sud_end': sudEnd,
       'intervention_used': interventionUsed,
-      'unfinished_issue': unfinishedIssue,
       'intervention_outcome': interventionOutcome,
       'provenance_ids': provenanceIds,
-      'turn_count': turnCount,
+      'evidence_message_ids': evidenceMessageIds,
     });
     return saved.last;
   }
@@ -131,6 +117,34 @@ void main() {
   }
 
   group('정상 종료 저장', () {
+    test('저장이 지연돼도 확정 답변과 표정은 먼저 전달하고 생성 대기를 끝낸다', () async {
+      final api = _FakeSessionsApi();
+      final provider = build(api);
+      await provider.initialize();
+      var guard = 0;
+      while (provider.state != CounselingState.closing && guard < 12) {
+        await provider.sendMessage('사람들이 저를 무능하게 볼 것 같아요. ${guard++}');
+      }
+      expect(provider.isSessionFinalized, isFalse);
+      api.saveGate = Completer<void>();
+      final published = Completer<void>();
+      provider.addListener(() {
+        if (provider.isSessionFinalized && !published.isCompleted) published.complete();
+      });
+      final turn = provider.sendMessage('네');
+      try {
+        await published.future.timeout(const Duration(seconds: 2));
+        expect(provider.isGenerating, isTrue);
+        expect(provider.isAwaitingAssistant, isFalse);
+        expect(provider.avatarExpressionForMessage(provider.messages.last.id), AvatarExpression.reassure);
+        expect(api.saved, isEmpty);
+      } finally {
+        api.saveGate!.complete();
+        await turn;
+        provider.dispose();
+      }
+    });
+
     test('Phase 13.5: entering closing (proposal) does not save completed yet', () async {
       final api = _FakeSessionsApi();
       final provider = build(api);
@@ -201,8 +215,10 @@ void main() {
 
       final sent = api.saved.single;
       expect(sent['week'], 4);
-      expect(sent['final_state'], 'closing');
-      expect(sent['turn_count'], greaterThan(0));
+      expect(sent['completion_status'], 'completed');
+      expect(sent['evidence_message_ids'], isNotEmpty);
+      expect(sent.containsKey('final_state'), isFalse);
+      expect(sent.containsKey('turn_count'), isFalse);
       expect(sent.containsKey('core_thought'), isTrue);
       expect(sent.containsKey('provenance_ids'), isTrue);
     });
@@ -256,9 +272,10 @@ void main() {
       final saved = api.saved.last;
       expect(saved['intervention_used'], 'week4_alternative_thought_01');
       expect(saved['provenance_ids'], contains('session:past'));
-      expect(saved['sud_start'], 7);
-      expect(saved['sud_end'], isNull);
-      expect(saved['affect'], 'anxious');
+      expect(saved.containsKey('sud_start'), isFalse);
+      expect(saved.containsKey('sud_end'), isFalse);
+      expect(saved.containsKey('affect'), isFalse);
+      expect(saved['evidence_message_ids'], contains('core_thought'));
     });
     test('중간에 나가면 interrupted 로 저장한다', () async {
       final api = _FakeSessionsApi();
@@ -305,13 +322,14 @@ void main() {
       await provider.sendMessage('발표가 걱정돼요.');
       await provider.finalizeIfIncomplete();
 
+      final previousTurnCount = provider.sessionSummary.turnCount;
       await provider.sendMessage('질문에 답하지 못할까 봐 걱정돼요.');
       await provider.finalizeIfIncomplete();
 
       expect(api.saved, hasLength(2));
       expect(
-        api.saved.last['turn_count'],
-        greaterThan(api.saved.first['turn_count'] as int),
+        provider.sessionSummary.turnCount,
+        greaterThan(previousTurnCount),
       );
     });
 

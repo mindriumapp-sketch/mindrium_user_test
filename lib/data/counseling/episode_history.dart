@@ -7,8 +7,8 @@ import 'user_thought_extractor.dart';
 /// 서버의 세션 요약([PreviousSession])을 그대로 읽어 계산한다. 모델 요약이 아니다.
 /// 두 가지 결정에만 쓴다.
 ///
-/// 1. 기법 순서: 이 사용자에게 성과로 인정된 적 있는 기법을 먼저, 써 봤지만
-///    한 번도 인정되지 않은 기법은 뒤로. 승인 여부와 적용 조건은 바꾸지 않는다.
+/// 1. 기법 순서: 학습 순서를 우선하고, 같은 주차 후보 사이에서만 과거 성과를
+///    참고한다. 승인 여부와 적용 조건은 바꾸지 않는다.
 /// 2. 이전 대안 상기: 비슷한 걱정을 다룬 완료 에피소드에서 사용자가 직접 정리한
 ///    대안적 생각을 균형 사고 기법 앞에 떠올리게 한다.
 class EpisodeHistory {
@@ -67,7 +67,7 @@ class EpisodeHistory {
       // Only an alternative the user actually produced as a technique answer
       // (credited) is recalled. Older records stored any reply after the
       // technique question, meta turns included ("너가 예시를 알려줘").
-      if (e.interventionOutcome != 'credited') continue;
+      if (!e.hasGroundedAlternative) continue;
       final alt = e.alternativeThought?.trim();
       if (alt == null || alt.isEmpty) continue;
       final past = {
@@ -140,9 +140,7 @@ class EpisodeFacts {
       (m) => !m.isUser && m.closingStep == ClosingStep.continued,
     );
     final firstRound = cont < 0 ? messages : messages.sublist(0, cont);
-    final core = UserThoughtExtractor.roundWorryThought(
-      UserThoughtExtractor.semanticContent(firstRound),
-    );
+    final core = UserThoughtExtractor.storedWorryThought(firstRound);
 
     String? alternative;
     final sudValues = <int>[];

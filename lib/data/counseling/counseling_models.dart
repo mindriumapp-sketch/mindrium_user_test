@@ -7,6 +7,7 @@ library;
 import 'counseling_patterns.dart';
 
 import 'episode_history.dart';
+import 'transcript_history.dart';
 
 /// 라벨이 붙은 임상 예시. 문단으로 펴면 라벨이 사라지므로 별도 타입으로 둔다.
 class CbtExample {
@@ -46,6 +47,9 @@ class CbtKnowledgeItem {
   final String source;
   final List<CbtExample> examples;
 
+  /// 상담 보충 자료를 고를 때 쓰는 짧은 표현.
+  final List<String> retrievalCues;
+
   /// 상담 중 이 내용을 단계별로 안내해도 되는지. false 면 실행 제안까지만 한다.
   final bool conversationalGuidanceAvailable;
 
@@ -58,6 +62,7 @@ class CbtKnowledgeItem {
     required this.tags,
     required this.source,
     this.examples = const [],
+    this.retrievalCues = const [],
     this.conversationalGuidanceAvailable = true,
   });
 
@@ -70,6 +75,7 @@ class CbtKnowledgeItem {
       paragraphs: List<String>.from(json['paragraphs'] as List),
       tags: List<String>.from(json['tags'] as List),
       source: json['source'] as String,
+      retrievalCues: (json['retrieval_cues'] as List?)?.cast<String>() ?? const [],
       examples: (json['examples'] as List?)
               ?.map((e) => CbtExample.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -496,6 +502,7 @@ class MindriumCounselingContext {
 
   /// 지난 상담 에피소드(개인화 결정 근거). 결정론 정책만 읽는다.
   final EpisodeHistory episodes;
+  final TranscriptHistory transcripts;
 
   const MindriumCounselingContext({
     required this.currentWeek,
@@ -506,6 +513,7 @@ class MindriumCounselingContext {
     this.effectiveInterventions = const [],
     this.degraded = false,
     this.episodes = EpisodeHistory.empty,
+    this.transcripts = TranscriptHistory.empty,
   });
 
   MindriumCounselingContext withEpisodes(EpisodeHistory history) =>
@@ -518,6 +526,20 @@ class MindriumCounselingContext {
         effectiveInterventions: effectiveInterventions,
         degraded: degraded,
         episodes: history,
+        transcripts: transcripts,
+      );
+
+  MindriumCounselingContext withTranscripts(TranscriptHistory history) =>
+      MindriumCounselingContext(
+        currentWeek: currentWeek,
+        relevantItems: relevantItems,
+        patterns: patterns,
+        recentSud: recentSud,
+        recurringThemes: recurringThemes,
+        effectiveInterventions: effectiveInterventions,
+        degraded: degraded,
+        episodes: episodes,
+        transcripts: history,
       );
 
   static const MindriumCounselingContext empty = MindriumCounselingContext(
@@ -533,5 +555,5 @@ class MindriumCounselingContext {
   bool get isEmpty =>
       relevantItems.isEmpty &&
       effectiveInterventions.isEmpty &&
-      recentSud == null;
+      recentSud == null && transcripts.isEmpty;
 }

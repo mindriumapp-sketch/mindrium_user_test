@@ -20,6 +20,7 @@
     "cognitive_restructuring",
     "comorbidity",
     "confrontation",
+    "counseling_support",
     "cue_controlled",
     "diary",
     "example",
@@ -46,48 +47,48 @@
     {
       "week": 0,
       "file": "week0.json",
-      "item_count": 2
+      "item_count": 8
     },
     {
       "week": 1,
       "file": "week1.json",
-      "item_count": 44
+      "item_count": 45
     },
     {
       "week": 2,
       "file": "week2.json",
-      "item_count": 11
+      "item_count": 12
     },
     {
       "week": 3,
       "file": "week3.json",
-      "item_count": 5
+      "item_count": 6
     },
     {
       "week": 4,
       "file": "week4.json",
-      "item_count": 4
+      "item_count": 5
     },
     {
       "week": 5,
       "file": "week5.json",
-      "item_count": 4
+      "item_count": 5
     },
     {
       "week": 6,
       "file": "week6.json",
-      "item_count": 5
+      "item_count": 6
     },
     {
       "week": 7,
       "file": "week7.json",
-      "item_count": 4
+      "item_count": 5
     },
     {
       "week": 8,
       "file": "week8.json",
-      "item_count": 6
+      "item_count": 7
     }
   ],
-  "total_items": 85
+  "total_items": 99
 }

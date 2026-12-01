@@ -508,10 +508,10 @@ void main() {
       }
     });
 
-    test('weeks 4–6: the current week technique is asked, then integrated', () {
+    test('weeks 4–6: the first learned technique is asked, then integrated', () {
       for (var w = 4; w <= 6; w++) {
         final r = find(_Family.normalWorry, w);
-        expect(firstTechnique(r), _registry.policyForWeek(w)!.requiredId, reason: r.id);
+        expect(firstTechnique(r), _registry.policyForWeek(4)!.requiredId, reason: r.id);
         expect(
           r.steps.map((s) => s.reply.interventionStep),
           containsAllInOrder([InterventionStep.prompt, InterventionStep.integration]),
@@ -529,10 +529,10 @@ void main() {
       }
     });
 
-    test('weeks 7–8 gate-satisfying entry: the current week technique', () {
+    test('weeks 7–8 do not skip earlier steps merely because the current week fits', () {
       for (final w in [7, 8]) {
         final r = find(_Family.currentWeek, w);
-        expect(firstTechnique(r), _registry.policyForWeek(w)!.requiredId, reason: r.id);
+        expect(firstTechnique(r), _registry.policyForWeek(4)!.requiredId, reason: r.id);
       }
     });
 
@@ -546,15 +546,16 @@ void main() {
         expect(promptOf(r).text, contains('“${_opening[2]}”'), reason: r.id);
       }
       // Behavior techniques ask about behavior around the worry.
-      expect(promptOf(find(_Family.normalWorry, 5)).text, contains('그 걱정이 들 때 보통 어떻게 하시는지'));
-      expect(promptOf(find(_Family.normalWorry, 6)).text, contains('그 걱정이 들 때 주로 하게 되는 행동'));
+      expect(promptOf(find(_Family.normalWorry, 5)).referencedCbtIds, ['week4_alternative_thought_01']);
+      expect(promptOf(find(_Family.normalWorry, 6)).referencedCbtIds, ['week4_alternative_thought_01']);
     });
 
-    test('Q2: a described behavior is what the behavior technique examines', () {
+    test('Q2: an existing worry is reviewed before advancing to a behavior technique', () {
       for (final w in [5, 6]) {
         final r = find(_Family.currentWeek, w);
         final text = promptOf(r).text;
-        expect(text, contains('“${_gatedEntry(w)}”'), reason: r.id);
+        expect(text, contains('“${_opening[2]}”'), reason: r.id);
+        expect(promptOf(r).referencedCbtIds, ['week4_alternative_thought_01']);
         expect(text.contains('그 걱정이 들 때'), isFalse, reason: r.id);
       }
     });

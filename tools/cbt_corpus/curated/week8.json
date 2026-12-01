@@ -75,7 +75,7 @@
         "5회차: 행동 구분 연습 — 행동이 직면인지 회피인지 구분하기",
         "6회차: 실전 구분 연습 — 걱정일기 속 행동을 분석해보기",
         "7회차: 건강한 생활 습관 — 한 주간 실천할 습관 세우기",
-        "8회차: 인지 재구성 — 인지 재구성 연습하기"
+        "8회차: 실천 점검과 유지 계획, 프로그램 돌아보기, GAD-7 다시 작성하기"
       ],
       "tags": ["program", "psychoeducation"],
       "source": "lib/features/8th_treatment/week8_roadmap_screen.dart"
