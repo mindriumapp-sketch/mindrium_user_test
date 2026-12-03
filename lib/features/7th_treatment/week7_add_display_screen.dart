@@ -14,6 +14,8 @@ final RouteObserver<PageRoute<dynamic>> week7RouteObserver =
 class Week7AddDisplayScreen extends StatefulWidget {
   final String? sessionId;
   final String? initialBehavior;
+  final Week7Api? week7Api;
+  final CustomTagsApi? customTagsApi;
 
   /// 6→7주차 진입 시 초기 자동 추가를 지연할지 여부 (기본: true)
   final bool deferInitialMarkAsAdded;
@@ -22,6 +24,8 @@ class Week7AddDisplayScreen extends StatefulWidget {
     super.key,
     this.sessionId,
     this.initialBehavior,
+    this.week7Api,
+    this.customTagsApi,
     this.deferInitialMarkAsAdded = true,
   });
 
@@ -87,9 +91,9 @@ class _Week7AddDisplayScreenState extends State<Week7AddDisplayScreen>
   void initState() {
     super.initState();
     _client = ApiClient(tokens: TokenStorage());
-    _customTagsApi = CustomTagsApi(_client);
+    _customTagsApi = widget.customTagsApi ?? CustomTagsApi(_client);
     // _userDataApi = UserDataApi(_client);
-    _week7Api = Week7Api(_client);
+    _week7Api = widget.week7Api ?? Week7Api(_client);
     _fadeController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -116,44 +120,43 @@ class _Week7AddDisplayScreenState extends State<Week7AddDisplayScreen>
   void didPopNext() {
     // 이 화면은 6주차 분류 결과(로그)만 보여준다.
     if (!_isLoading) {
-      _loadBehaviorCardsFromLogs();
-      _refreshWeek7Session();
+      _initializeWeek7Data();
     }
   }
 
   Future<void> _refreshWeek7Session() async {
-    try {
-      final session = await _week7Api.fetchWeek7Session();
-      final newBehaviors = <String>{};
-
-      if (session != null) {
-        final items = _extractWeek7Items(session);
-        for (final raw in items) {
-          final chipId = raw['chip_id']?.toString();
-          final classification = _extractClassification(raw);
-          if (chipId == null || classification == null) continue;
-
-          final behavior =
-              _chipToBehavior[chipId] ??
-              _customTags
-                  .where((tag) => tag['chip_id'] == chipId)
-                  .map((tag) => tag['text']?.toString())
-                  .firstWhere(
-                    (value) => value != null && value.isNotEmpty,
-                    orElse: () => null,
-                  );
-
-          if (behavior != null) {
-            _registerChipBehavior(chipId, behavior);
-            newBehaviors.add(behavior);
-          }
-        }
-      }
-
-      Week7AddDisplayScreen.updateGlobalAddedBehaviors(newBehaviors);
-    } catch (e) {
-      debugPrint('Week7 세션 새로고침 오류: $e');
+    final sessionId = widget.sessionId?.trim();
+    if (sessionId == null || sessionId.isEmpty) {
+      throw const FormatException('Missing week 7 session ID');
     }
+    final session = await _week7Api.getWeek7Session(sessionId);
+    if (!mounted) return;
+    final newBehaviors = <String>{};
+
+    final items = _extractWeek7Items(session);
+    for (final raw in items) {
+      final chipId = raw['chip_id']?.toString();
+      final classification = _extractClassification(raw);
+      if (chipId == null || classification == null) continue;
+
+      final behavior =
+          _chipToBehavior[chipId] ??
+          raw['label']?.toString() ??
+          _customTags
+              .where((tag) => tag['chip_id'] == chipId)
+              .map((tag) => (tag['text'] ?? tag['label'])?.toString())
+              .firstWhere(
+                (value) => value != null && value.isNotEmpty,
+                orElse: () => null,
+              );
+
+      if (behavior != null) {
+        _registerChipBehavior(chipId, behavior);
+        newBehaviors.add(behavior);
+      }
+    }
+    Week7AddDisplayScreen.updateGlobalAddedBehaviors(newBehaviors);
+    Week7AddDisplayScreen.updateGlobalNewBehaviors([]);
   }
 
   @override
@@ -372,17 +375,21 @@ class _Week7AddDisplayScreenState extends State<Week7AddDisplayScreen>
       appBarTitle: '생활 습관 개선',
       cardTitle: '6주차 분석 결과',
       onBack: () => Navigator.pop(context),
-      onNext: () {
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            pageBuilder:
-                (_, __, ___) => Week7PlanningScreen(sessionId: widget.sessionId),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-      },
+      onNext:
+          _isLoading || _error != null
+              ? null
+              : () {
+                Navigator.push(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder:
+                        (_, __, ___) =>
+                            Week7PlanningScreen(sessionId: widget.sessionId),
+                    transitionDuration: Duration.zero,
+                    reverseTransitionDuration: Duration.zero,
+                  ),
+                );
+              },
 
       // 👉 카드 내부 (디자인만 수정)
       child: Column(
@@ -411,8 +418,14 @@ class _Week7AddDisplayScreenState extends State<Week7AddDisplayScreen>
           else if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Center(
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+              child: Column(
+                children: [
+                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  TextButton(
+                    onPressed: _initializeWeek7Data,
+                    child: const Text('다시 시도'),
+                  ),
+                ],
               ),
             )
           else if (_behaviorCards.isEmpty)
