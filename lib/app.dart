@@ -45,7 +45,7 @@ import 'package:gad_app_team/features/menu/education/education5.dart';
 import 'package:gad_app_team/features/menu/education/education6.dart';
 import 'package:gad_app_team/features/menu/education/education7.dart';
 
-import 'package:gad_app_team/features/menu/relaxation/relaxation_education.dart';
+import 'package:gad_app_team/features/menu/relaxation/relaxation_assets.dart';
 import 'package:gad_app_team/features/menu/relaxation/relaxation_start.dart';
 import 'package:gad_app_team/features/menu/relaxation/relaxation_noti.dart';
 import 'package:gad_app_team/features/menu/relaxation/cue_sheet_practice_player.dart';
@@ -164,24 +164,14 @@ class MyApp extends StatelessWidget {
           final sessionId = args['sessionId'] as String?;
           final taskId = args['taskId'] as String? ?? 'week1_education';
           final weekNumber = args['weekNumber'] as int? ?? 1;
-          final mp3Asset = args['mp3Asset'] as String? ?? 'week1.mp3';
-          final riveAsset = args['riveAsset'] as String? ?? 'week1.riv';
-          final cueSheetAsset = args['cueSheetAsset'] as String?;
-          if (cueSheetAsset != null) {
-            return CueSheetEducationPlayer(
-              sessionId: sessionId,
-              taskId: taskId,
-              weekNumber: weekNumber,
-              mp3Asset: mp3Asset,
-              cueSheetAsset: cueSheetAsset,
-            );
-          }
-          return PracticePlayer(
+          final assets = RelaxationAssets.forWeek(weekNumber);
+          if (assets == null) return const _UnavailableRelaxationScreen();
+          return CueSheetEducationPlayer(
             sessionId: sessionId,
             taskId: taskId,
             weekNumber: weekNumber,
-            mp3Asset: mp3Asset,
-            riveAsset: riveAsset,
+            mp3Asset: assets.mp3Asset,
+            cueSheetAsset: assets.cueSheetAsset,
           );
         },
         '/relaxation_start': (context) {
@@ -209,24 +199,28 @@ class MyApp extends StatelessWidget {
               (ModalRoute.of(context)!.settings.arguments as Map?) ?? {};
           final taskId = args['taskId'] as String? ?? 'daily_review';
           final weekNumber = args['weekNumber'] as int?;
-          final mp3Asset = args['mp3Asset'] as String? ?? 'noti.mp3';
-          final riveAsset = args['riveAsset'] as String? ?? 'noti.riv';
-          final cueSheetAsset = args['cueSheetAsset'] as String?;
           final nextPage = args['nextPage'] as String? ?? '/home';
-          if (cueSheetAsset != null) {
+          final assets = RelaxationAssets.forWeek(weekNumber);
+          if (assets != null) {
             return CueSheetNotiPlayer(
               taskId: taskId,
               weekNumber: weekNumber,
-              mp3Asset: mp3Asset,
-              cueSheetAsset: cueSheetAsset,
+              mp3Asset: assets.mp3Asset,
+              cueSheetAsset: assets.cueSheetAsset,
               nextPage: nextPage,
             );
+          }
+          // 주차가 없는 일반 이완 알림은 실제 파일이 있는 noti 음원과 Rive를 사용합니다.
+          if (weekNumber != null ||
+              (args['mp3Asset'] != null && args['mp3Asset'] != 'noti.mp3') ||
+              (args['riveAsset'] != null && args['riveAsset'] != 'noti.riv')) {
+            return const _UnavailableRelaxationScreen();
           }
           return NotiPlayer(
             taskId: taskId,
             weekNumber: weekNumber,
-            mp3Asset: mp3Asset,
-            riveAsset: riveAsset,
+            mp3Asset: 'noti.mp3',
+            riveAsset: 'noti.riv',
             nextPage: nextPage,
           );
         },
@@ -274,6 +268,18 @@ class MyApp extends StatelessWidget {
         },
         '/archive_sea': (context) => SeaArchivePage(),
       },
+    );
+  }
+}
+
+class _UnavailableRelaxationScreen extends StatelessWidget {
+  const _UnavailableRelaxationScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('이완 활동')),
+      body: const Center(child: Text('이완 활동을 열 수 없습니다. 이전 화면에서 다시 선택해주세요.')),
     );
   }
 }

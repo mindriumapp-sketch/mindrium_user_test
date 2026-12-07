@@ -3,6 +3,7 @@ import 'package:gad_app_team/features/menu/education/education_page.dart';
 import 'package:gad_app_team/features/menu/relaxation/cue_sheet_practice_player.dart';
 import 'package:gad_app_team/features/menu/relaxation/relaxation_education.dart';
 import 'package:gad_app_team/features/session_start.dart';
+import 'relaxation_assets.dart';
 
 const Map<int, String> kRelaxationWeekDescriptions = {
   1: '점진적 이완으로 몸의 긴장을 천천히 풀어보겠습니다.',
@@ -91,6 +92,13 @@ class RelaxationStartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final assets = RelaxationAssets.forWeek(weekNumber);
+    if (assets == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('이완 활동')),
+        body: const Center(child: Text('이완 활동을 열 수 없습니다. 이전 화면에서 다시 선택해주세요.')),
+      );
+    }
     final useEducationBridge = weekNumber == 1 || weekNumber == 2;
     final jsonPrefix = 'week${weekNumber}_relaxation_';
     final resolvedIsReviewMode =
@@ -119,25 +127,16 @@ class RelaxationStartScreen extends StatelessWidget {
                     sessionId: sessionId,
                     taskId: taskId,
                     weekNumber: weekNumber,
-                    mp3Asset: mp3Asset,
-                    riveAsset: riveAsset,
-                    cueSheetAsset: cueSheetAsset,
+                    mp3Asset: assets.mp3Asset,
+                    cueSheetAsset: assets.cueSheetAsset,
                     jsonPrefix: jsonPrefix,
-                  )
-                  : cueSheetAsset == null
-                  ? PracticePlayer(
-                    sessionId: sessionId,
-                    taskId: taskId,
-                    weekNumber: weekNumber,
-                    mp3Asset: mp3Asset,
-                    riveAsset: riveAsset,
                   )
                   : CueSheetEducationPlayer(
                     sessionId: sessionId,
                     taskId: taskId,
                     weekNumber: weekNumber,
-                    mp3Asset: mp3Asset,
-                    cueSheetAsset: cueSheetAsset!,
+                    mp3Asset: assets.mp3Asset,
+                    cueSheetAsset: assets.cueSheetAsset,
                   ),
     );
   }
@@ -148,8 +147,7 @@ class _RelaxationEducationBridge extends StatelessWidget {
   final String taskId;
   final int weekNumber;
   final String mp3Asset;
-  final String riveAsset;
-  final String? cueSheetAsset;
+  final String cueSheetAsset;
   final String jsonPrefix;
 
   const _RelaxationEducationBridge({
@@ -157,7 +155,6 @@ class _RelaxationEducationBridge extends StatelessWidget {
     required this.taskId,
     required this.weekNumber,
     required this.mp3Asset,
-    required this.riveAsset,
     required this.cueSheetAsset,
     required this.jsonPrefix,
   });
@@ -170,22 +167,13 @@ class _RelaxationEducationBridge extends StatelessWidget {
       isRelax: true,
       sessionId: sessionId,
       nextPageBuilder:
-          () =>
-              cueSheetAsset == null
-                  ? PracticePlayer(
-                    sessionId: sessionId,
-                    taskId: taskId,
-                    weekNumber: weekNumber,
-                    mp3Asset: mp3Asset,
-                    riveAsset: riveAsset,
-                  )
-                  : CueSheetEducationPlayer(
-                    sessionId: sessionId,
-                    taskId: taskId,
-                    weekNumber: weekNumber,
-                    mp3Asset: mp3Asset,
-                    cueSheetAsset: cueSheetAsset!,
-                  ),
+          () => CueSheetEducationPlayer(
+            sessionId: sessionId,
+            taskId: taskId,
+            weekNumber: weekNumber,
+            mp3Asset: mp3Asset,
+            cueSheetAsset: cueSheetAsset,
+          ),
     );
   }
 }

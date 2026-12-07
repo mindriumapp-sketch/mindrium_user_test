@@ -68,10 +68,14 @@ flutter:
     - assets/image/alternative thoughts.png
     - assets/image/belief.png
     - assets/image/character1.png
+    - assets/image/character1_mid.png
+    - assets/image/character1_last.png
     - assets/image/character2.png
     - assets/image/character2_mid.png
     - assets/image/character2_last.png
     - assets/image/character3.png
+    - assets/image/character3_mid.png
+    - assets/image/character3_last.png
     - assets/image/character4.png
     - assets/image/character4_mid.png
     - assets/image/character4_last.png
@@ -92,8 +96,10 @@ flutter:
     - assets/image/character9_last.png
     - assets/image/character10.png
     - assets/image/character10_mid.png
+    - assets/image/character10_last.png
     - assets/image/character11_last.png
     - assets/image/character11.png
+    - assets/image/character11_mid.png
     - assets/image/character12_mid.png
     - assets/image/character12_last.png
     - assets/image/character12.png

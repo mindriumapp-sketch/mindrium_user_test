@@ -372,6 +372,7 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<void>? _completeSubscription;
   Future<void>? _precacheFuture;
+  late Future<void> _cueSheetFuture;
 
   @override
   void initState() {
@@ -387,7 +388,7 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
 
     _captureStartLocation();
     _startAutosaveTimer();
-    _loadCueSheet();
+    _cueSheetFuture = _loadCueSheet();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showVolumeGuideIfNeeded();
@@ -411,6 +412,9 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
               .toList()
             ..sort((a, b) => a.startSec.compareTo(b.startSec));
 
+      if (cues.isEmpty) {
+        throw const FormatException('Cue sheet is empty.');
+      }
       _precacheFuture = _precacheCueImages(cues);
       await _precacheFuture;
 
@@ -424,7 +428,7 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
       debugPrint('Cue sheet load failed: $e');
       if (!mounted) return;
       setState(() {
-        _loadError = 'cue sheet를 불러오지 못했습니다.';
+        _loadError = '이완 안내를 불러오지 못했습니다. 다시 시도해주세요.';
         _isLoading = false;
       });
     }
@@ -451,9 +455,7 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
     return _imageSizeFutures.putIfAbsent(asset, () async {
       try {
         final data = await rootBundle.load(asset);
-        final codec = await ui.instantiateImageCodec(
-          data.buffer.asUint8List(),
-        );
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
         final frame = await codec.getNextFrame();
         final image = frame.image;
         final size = Size(image.width.toDouble(), image.height.toDouble());
@@ -508,24 +510,66 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
   Future<void> _startAudioOnce() async {
     if (_audioStartedOnce || !_canStartPlayback) return;
     _audioStartedOnce = true;
-    await _precacheFuture;
-    await _audioPlayer.setSource(AssetSource('relaxation/${widget.mp3Asset}'));
-    await _audioPlayer.setVolume(0.8);
-    await Future.delayed(_kInitialAudioDelay);
+    try {
+      await _cueSheetFuture;
+      if (!mounted || _loadError != null) {
+        _audioStartedOnce = false;
+        return;
+      }
+      await _audioPlayer.setSource(
+        AssetSource('relaxation/${widget.mp3Asset}'),
+      );
+      await _audioPlayer.setVolume(0.8);
+      await Future.delayed(_kInitialAudioDelay);
+      if (!mounted) return;
 
-    _positionSubscription = _audioPlayer.onPositionChanged.listen((position) {
-      _syncCue(position);
-    });
-    _completeSubscription = _audioPlayer.onPlayerComplete.listen((_) {
-      _logger.logEvent('audio_complete');
-      unawaited(_completeSession());
-    });
+      _positionSubscription = _audioPlayer.onPositionChanged.listen((position) {
+        _syncCue(position);
+      });
+      _completeSubscription = _audioPlayer.onPlayerComplete.listen((_) {
+        _logger.logEvent('audio_complete');
+        unawaited(_completeSession());
+      });
 
-    await _audioPlayer.resume();
-    if (mounted) {
-      setState(() => _isPlaying = true);
-    } else {
-      _isPlaying = true;
+      await _audioPlayer.resume();
+      if (mounted) setState(() => _isPlaying = true);
+    } catch (e) {
+      debugPrint('Relaxation audio load failed: $e');
+      _audioStartedOnce = false;
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = false;
+        _loadError = '이완 음성을 재생하지 못했습니다. 다시 시도해주세요.';
+      });
+    }
+  }
+
+  Future<void> _retryPlayback() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+      _isPlaying = false;
+    });
+    try {
+      await _positionSubscription?.cancel();
+      await _completeSubscription?.cancel();
+      _positionSubscription = null;
+      _completeSubscription = null;
+      await _audioPlayer.stop();
+      if (!mounted) return;
+      _audioStartedOnce = false;
+      _cueSheetFuture = _loadCueSheet();
+      await _cueSheetFuture;
+      if (!mounted || _loadError != null) return;
+      await _startAudioOnce();
+    } catch (e) {
+      debugPrint('Relaxation retry failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = '이완 활동을 다시 시작하지 못했습니다. 다시 시도해주세요.';
+      });
     }
   }
 
@@ -666,7 +710,7 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
           body: Stack(
             children: [
               Positioned.fill(child: _buildCueBody(cue)),
-              if (!_isPlaying && !_isLoading)
+              if (!_isPlaying && !_isLoading && _loadError == null)
                 Center(
                   child: Container(
                     decoration: BoxDecoration(
@@ -693,16 +737,27 @@ class _CueSheetPlayerCoreState extends State<CueSheetPlayerCore>
     }
     if (_loadError != null) {
       return Center(
-        child: Text(
-          _loadError!,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.black,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _loadError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: AppColors.black),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _retryPlayback,
+                child: const Text('다시 시도'),
+              ),
+            ],
           ),
         ),
       );
     }
+
     if (cue == null) {
       return const Center(
         child: Text(

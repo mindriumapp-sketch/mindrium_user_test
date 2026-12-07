@@ -1,3 +1,4 @@
+import 'package:gad_app_team/features/menu/relaxation/relaxation_assets.dart';
 import 'package:gad_app_team/common/feature_access.dart';
 import 'dart:async';
 
@@ -37,20 +38,9 @@ final bool _enableWeek2ReliefLock = const bool.fromEnvironment(
 );
 
 Map<String, String> _relaxationCueSheetArgument(int weekNo) {
-  // TODO: 총괄평가
-  if (weekNo == 4) {
-    return const {
-      'mp3Asset': 'week4_cue.mp3',
-      'cueSheetAsset': 'assets/relaxation/cue_sheets/week4_cue_sheet.json',
-    };
-  }
-  if (weekNo < 1 || weekNo > 8) {
-    return const {};
-  }
-  return {
-    'cueSheetAsset':
-        'assets/relaxation/cue_sheets/week${weekNo}_cue_sheet.json',
-  };
+  final assets = RelaxationAssets.forWeek(weekNo);
+  if (assets == null) return const {};
+  return {'mp3Asset': assets.mp3Asset, 'cueSheetAsset': assets.cueSheetAsset};
 }
 
 class HomeScreen extends StatefulWidget {

@@ -1,3 +1,4 @@
+import 'package:gad_app_team/features/menu/relaxation/relaxation_assets.dart';
 import 'package:gad_app_team/utils/text_line_material.dart';
 import 'package:gad_app_team/data/today_task_provider.dart';
 import 'package:gad_app_team/data/user_provider.dart';
@@ -6,27 +7,9 @@ import 'package:gad_app_team/widgets/custom_popup_design.dart';
 import 'package:provider/provider.dart';
 
 Map<String, String> _relaxationCueSheetArgument(int weekNo) {
-  switch (weekNo) {
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-      return {
-        'cueSheetAsset':
-            'assets/relaxation/cue_sheets/week${weekNo}_cue_sheet.json',
-      };
-    // TODO: 총괄평가
-    case 4:
-      return const {
-        'mp3Asset': 'week4_cue.mp3',
-        'cueSheetAsset': 'assets/relaxation/cue_sheets/week4_cue_sheet.json',
-      };
-    default:
-      return const {};
-  }
+  final assets = RelaxationAssets.forWeek(weekNo);
+  if (assets == null) return const {};
+  return {'mp3Asset': assets.mp3Asset, 'cueSheetAsset': assets.cueSheetAsset};
 }
 
 /// 🌊 Mindrium 메뉴 디자인 (의미적 색상 시스템 적용)

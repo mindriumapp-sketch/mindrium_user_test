@@ -444,7 +444,7 @@ class _Week7GainLoseScreenState extends State<Week7GainLoseScreen> {
 
           // 해파리 + 타이틀
           Image.asset(
-            'assets/image/jellyfish_pink.png',
+            'assets/image/pink3.png',
             width: 76,
             height: 76,
             fit: BoxFit.contain,
