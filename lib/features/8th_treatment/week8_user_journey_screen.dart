@@ -238,7 +238,7 @@ class _Week8UserJourneyScreenState extends State<Week8UserJourneyScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Image.asset(
-                              'assets/image/jellyfish_blue.png',
+                              'assets/image/jellyfish_smart.png',
                               width: 80,
                               height: 80,
                               fit: BoxFit.contain,
