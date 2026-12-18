@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'api_client.dart';
-import '../storage/auth_session_storage.dart';
 import '../storage/token_storage.dart';
 
 class AuthApi {
@@ -58,8 +57,7 @@ class AuthApi {
   }
 
   Future<void> logout() async {
-    await _tokens.clear();
-    await AuthSessionStorage().clear();
+    await _tokens.clearSession();
   }
 
   Future<void> requestPasswordReset(String email) async {

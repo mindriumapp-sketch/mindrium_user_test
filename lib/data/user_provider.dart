@@ -50,6 +50,8 @@ class UserProvider extends ChangeNotifier {
 
   String _uid = '';
   String get userId => _uid;
+  String _authenticatedUserId = '';
+  String get authenticatedUserId => _authenticatedUserId;
 
   DateTime? _createdAt;
   DateTime? get createdAt => _createdAt;
@@ -165,6 +167,7 @@ class UserProvider extends ChangeNotifier {
               : '사용자';
 
       _userEmail = (me['email'] as String?) ?? '';
+      _authenticatedUserId = (me['user_id'] as String?) ?? '';
       _uid = (me['user_id'] as String?) ?? (me['_id'] as String? ?? '');
       _patientId = (me['patient_id'] as String?) ?? '';
 
@@ -255,6 +258,7 @@ class UserProvider extends ChangeNotifier {
     _userName = '사용자';
     _userEmail = '';
     _uid = '';
+    _authenticatedUserId = '';
     _createdAt = null;
 
     _surveyCompleted = false;

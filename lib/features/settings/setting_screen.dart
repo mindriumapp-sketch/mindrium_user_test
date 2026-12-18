@@ -10,6 +10,7 @@ import 'package:gad_app_team/data/api/api_client.dart';
 import 'package:gad_app_team/data/api/auth_api.dart';
 import 'package:gad_app_team/data/storage/token_storage.dart';
 import 'package:gad_app_team/widgets/app_version_footer.dart';
+import 'package:gad_app_team/features/auth/system_use_notice.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -202,6 +203,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: '서비스 정보',
                     child: Column(
                       children: [
+                        _buildMenuRow(
+                          icon: Icons.info_outline,
+                          title: '시스템 사용 고지',
+                          subtitle: '앱 사용 고지를 다시 확인할 수 있어요.',
+                          onTap: () => const SystemUseNotice().reopen(context),
+                        ),
                         _buildMenuRow(
                           icon: Icons.description_outlined,
                           title: '약관 및 정책',

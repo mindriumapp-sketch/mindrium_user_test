@@ -119,21 +119,14 @@ class DiariesApi {
   }
 
   Future<Map<String, dynamic>?> getLatestTodayTaskDraft() async {
-    try {
-      final res = await _client.dio.get('/diaries/today-task/latest-draft');
-      final data = res.data;
-      if (data == null) return null;
-      if (data is Map<String, dynamic>) return data;
-      throw DioException(
-        requestOptions: res.requestOptions,
-        message: 'Invalid /diaries/today-task/latest-draft response',
-      );
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) {
-        return null;
-      }
-      rethrow;
-    }
+    final res = await _client.dio.get('/diaries/today-task/latest-draft');
+    final data = res.data;
+    if (res.statusCode == 200 && data == null) return null;
+    if (res.statusCode == 200 && data is Map<String, dynamic>) return data;
+    throw DioException(
+      requestOptions: res.requestOptions,
+      message: 'Invalid /diaries/today-task/latest-draft response',
+    );
   }
 
   Future<void> deleteTodayTaskDraft(String diaryId) async {

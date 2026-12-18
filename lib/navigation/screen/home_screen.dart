@@ -2,7 +2,6 @@ import 'package:gad_app_team/features/menu/relaxation/relaxation_assets.dart';
 import 'package:gad_app_team/common/feature_access.dart';
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:gad_app_team/data/daycounter.dart';
 import 'package:gad_app_team/data/user_provider.dart';
 import 'package:gad_app_team/data/today_task_draft_progress.dart';
+import 'package:gad_app_team/common/diary_error_copy.dart';
 import 'package:gad_app_team/data/today_task_progress_sync.dart';
 import 'package:gad_app_team/data/today_task_provider.dart';
 import 'package:gad_app_team/features/alarm/alarm_notification_service.dart';
@@ -126,30 +126,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startFreshTodayTaskDiary({String? discardDiaryId}) async {
+    final generation = TokenStorage.generation;
     try {
       await restartTodayTaskDiary(
         context,
         diariesApi: _diariesApi,
         diaryId: discardDiaryId,
       );
-    } on DioException catch (e) {
-      if (!mounted) return;
-      final detail =
-          e.response?.data is Map
-              ? e.response?.data['detail']?.toString()
-              : e.message;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다: $detail')));
-      return;
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다: $e')));
+    } catch (_) {
+      if (!mounted || generation != TokenStorage.generation) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('작성 중인 일기를 초기화하지 못했습니다. 다시 시도해 주세요.')),
+      );
       return;
     }
-    if (!mounted) return;
+    if (!mounted || generation != TokenStorage.generation) return;
 
     Navigator.pushNamed(
       context,
@@ -253,29 +244,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _startOrResumeTodayTaskDiary() async {
     // 완료 후 재진입을 허용하기 위해 기존 완료 차단 체크는 주석 처리.
     // final todayTask = context.read<TodayTaskProvider>();
+    final generation = TokenStorage.generation;
     TodayTaskDraftSnapshot? draft;
     try {
       final rawDraft = await _diariesApi.getLatestTodayTaskDraft();
       if (rawDraft != null) {
         draft = TodayTaskDraftSnapshot.fromMap(rawDraft);
       }
-    } on DioException catch (e) {
-      if (!mounted) return;
-      final detail =
-          e.response?.data is Map
-              ? e.response?.data['detail']?.toString()
-              : e.message;
+    } catch (_) {
+      if (!mounted || generation != TokenStorage.generation) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 불러오지 못했습니다: $detail')));
-      return;
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('작성 중인 일기를 불러오지 못했습니다: $e')));
+      ).showSnackBar(const SnackBar(content: Text(DiaryErrorCopy.load)));
       return;
     }
+    if (!mounted || generation != TokenStorage.generation) return;
 
     if (draft == null) {
       // 완료 후 재진입 허용: 기존에는 완료된 오늘의 일기를 다시 시작하지 못하게 막았다.
@@ -291,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final shouldResume = await _showResumeTodayTaskDraftDialog(draft);
-    if (!mounted || shouldResume == null) return;
+    if (!mounted || generation != TokenStorage.generation || shouldResume == null) return;
 
     if (!shouldResume) {
       await _startFreshTodayTaskDiary(discardDiaryId: draft.diaryId);

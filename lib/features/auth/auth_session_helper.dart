@@ -1,5 +1,5 @@
 import 'package:gad_app_team/data/daycounter.dart';
-import 'package:gad_app_team/data/storage/auth_session_storage.dart';
+import 'package:gad_app_team/data/storage/token_storage.dart';
 import 'package:gad_app_team/data/today_task_provider.dart';
 import 'package:gad_app_team/data/user_provider.dart';
 
@@ -13,11 +13,17 @@ class AuthSessionHelper {
     required TodayTaskProvider todayTaskProvider,
     required String email,
   }) async {
+    final generation = TokenStorage.generation;
     await userProvider.loadUserData(dayCounter: dayCounter);
+    if (generation != TokenStorage.generation) return;
+    if (!userProvider.isUserLoaded || userProvider.authenticatedUserId.trim().isEmpty) {
+      throw StateError('Authenticated profile unavailable');
+    }
     await todayTaskProvider.loadTodayTask();
+    if (generation != TokenStorage.generation) return;
 
-    final session = AuthSessionStorage();
-    await session.save(
+    await TokenStorage().saveIdentity(
+      expectedGeneration: generation,
       uid: userProvider.userId,
       patientId: userProvider.patientId,
       email: userProvider.userEmail.isNotEmpty ? userProvider.userEmail : email,

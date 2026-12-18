@@ -11,6 +11,7 @@ import 'package:gad_app_team/data/api/custom_tags_api.dart';
 import 'package:gad_app_team/data/api/diaries_api.dart';
 import 'package:gad_app_team/data/api/sud_api.dart';
 import 'package:gad_app_team/data/today_task_draft_progress.dart';
+import 'package:gad_app_team/common/diary_error_copy.dart';
 import 'package:gad_app_team/data/today_task_progress_sync.dart';
 import 'package:provider/provider.dart';
 
@@ -83,6 +84,9 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
   late final SudApi _sudApi = SudApi(_apiClient);
   bool _loadingCustomTags = false;
   bool _isPersistingTodayTaskDraft = false;
+  final int _editGeneration = TokenStorage.generation;
+  String? _savedDiaryId;
+  String? _savedSudId;
   int _openAllItemsSignal = 0;
 
   @override
@@ -539,11 +543,11 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
     }
 
     final flow = context.read<ApplyOrSolveFlow>();
-    String? diaryId = widget.abcId?.trim();
+    String? diaryId = _savedDiaryId ?? widget.abcId?.trim();
     if (diaryId == null || diaryId.isEmpty) {
       diaryId = flow.diaryId?.trim();
     }
-    String? sudId = _resolvedSudIdFromFlow();
+    String? sudId = _savedSudId ?? _resolvedSudIdFromFlow();
 
     final activation = _chipToDiaryChip(activatingChips.first);
     final belief = beliefChips.map(_chipToDiaryChip).toList();
@@ -578,6 +582,9 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
     if (diaryId == null || diaryId.isEmpty) {
       throw Exception('ABC 일기 저장에 실패했습니다.');
     }
+    _checkEditSession();
+    // Keep an acknowledged ID for retries if a later step fails.
+    _savedDiaryId = diaryId;
 
     if ((sudId == null || sudId.isEmpty) && widget.beforeSud != null) {
       final res = await _sudApi.createSudScore(
@@ -585,6 +592,9 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
         beforeScore: widget.beforeSud!,
       );
       sudId = res['sud_id']?.toString();
+      _checkEditSession();
+      if (sudId == null || sudId.isEmpty) throw StateError('Missing score ID');
+      _savedSudId = sudId;
     }
 
     flow.setDiaryId(diaryId);
@@ -607,6 +617,7 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
   }
 
   void _nextStep() async {
+    if (_isPersistingTodayTaskDraft || _editGeneration != TokenStorage.generation) return;
     if (_currentStep < 2) {
       setState(() {
         _currentStep++;
@@ -665,21 +676,11 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
         );
         resolvedDiaryId = persisted.diaryId;
         resolvedSudId = persisted.sudId;
-      } on DioException catch (e) {
-        final detail =
-            e.response?.data is Map
-                ? e.response?.data['detail']?.toString()
-                : e.message;
-        if (!mounted) return;
+      } catch (_) {
+        if (!mounted || _editGeneration != TokenStorage.generation) return;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('ABC 내용을 저장하지 못했습니다: $detail')));
-        return;
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('ABC 내용을 저장하지 못했습니다: $e')));
+        ).showSnackBar(const SnackBar(content: Text(DiaryErrorCopy.save)));
         return;
       } finally {
         if (mounted) {
@@ -690,7 +691,7 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
       }
     }
 
-    if (!mounted) return;
+    if (!mounted || _editGeneration != TokenStorage.generation) return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -711,6 +712,12 @@ class _AbcInputScreenState extends State<AbcInputScreen> {
             ),
       ),
     );
+  }
+
+  void _checkEditSession() {
+    if (!mounted || _editGeneration != TokenStorage.generation) {
+      throw StateError('Editor session ended');
+    }
   }
 
   void _previousStep() {

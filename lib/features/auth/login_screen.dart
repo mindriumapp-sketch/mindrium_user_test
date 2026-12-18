@@ -13,6 +13,8 @@ import 'package:gad_app_team/data/user_provider.dart';
 import 'package:gad_app_team/data/today_task_provider.dart';
 import 'package:gad_app_team/data/daycounter.dart';
 import 'package:gad_app_team/features/auth/auth_session_helper.dart';
+import 'package:gad_app_team/features/auth/system_use_notice.dart';
+import 'package:gad_app_team/common/session_end.dart';
 
 /// 로그인 화면 (기능 로직만)
 class LoginScreen extends StatefulWidget {
@@ -57,8 +59,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final authApi = AuthApi(client, tokens);
 
     setState(() => _isLoading = true);
+    int? authenticatedGeneration;
     try {
       final loginMeta = await authApi.login(email: email, password: password);
+      final generation = TokenStorage.generation;
+      authenticatedGeneration = generation;
 
       await AuthSessionHelper.completeSession(
         userProvider: userProvider,
@@ -67,7 +72,13 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
       );
 
-      if (!mounted) return;
+      if (!mounted || generation != TokenStorage.generation) return;
+      if (!userProvider.isUserLoaded) throw StateError('Profile unavailable');
+      await const SystemUseNotice().showIfNeeded(context, userProvider.authenticatedUserId);
+      if (!mounted || generation != TokenStorage.generation ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
 
       if (loginMeta.passwordChangeRecommended) {
         final notice =
@@ -87,8 +98,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     } catch (e) {
-      await tokens.clear();
-      await authApi.logout();
+      if (authenticatedGeneration != null) {
+        if (await tokens.clearSession(expectedGeneration: authenticatedGeneration) == null) return;
+      }
       userProvider.reset();
       todayTaskProvider.reset();
       dayCounter.reset();
@@ -101,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
           e is DioException
               ? AuthErrorMessages.fromDioException(e, isSignup: false)
               : AuthErrorMessages.loginFailed;
-      _showError(message);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) _showError(message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -126,6 +138,11 @@ class _LoginScreenState extends State<LoginScreen> {
     super.didChangeDependencies();
     if (_routeArgsApplied) return;
     _routeArgsApplied = true;
+    if (ModalRoute.of(context)?.settings.arguments == SessionEnd.expiredMessage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showError(SessionEnd.expiredMessage);
+      });
+    }
 
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map) {

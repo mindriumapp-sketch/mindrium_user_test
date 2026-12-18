@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../common/session_end.dart';
 import '../storage/token_storage.dart';
 import 'api_error_messages.dart';
 
@@ -15,6 +16,11 @@ const String _envBaseUrl = String.fromEnvironment(
 );
 
 class ApiClient {
+  static final _refreshes = <(String, int), Future<bool>>{};
+  static const _publicAuth = {
+    '/auth/login', '/auth/signup', '/auth/refresh',
+    '/auth/password/reset/start', '/auth/password/reset/verify', '/auth/password/reset/finish',
+  };
   final Dio dio;
   final TokenStorage tokens;
   final String baseUrl;
@@ -95,39 +101,59 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          if (options.extra['skipAuth'] == true) {
+          if (options.extra['skipAuth'] == true || _publicAuth.contains(options.path)) {
             return handler.next(options);
           }
-          final access = await tokens.access;
+          final generation = TokenStorage.generation;
+          final String? access;
+          try {
+            access = await tokens.access;
+          } catch (_) {
+            return handler.reject(DioException(
+              requestOptions: options, message: 'Session storage unavailable',
+            ));
+          }
+          if (generation != TokenStorage.generation ||
+              (options.extra['retried'] == true &&
+                  options.extra['generation'] != generation)) {
+            return handler.reject(DioException(
+              requestOptions: options, type: DioExceptionType.cancel,
+            ));
+          }
+          options.extra['generation'] = generation;
           if (access != null) {
             options.headers['Authorization'] = 'Bearer $access';
           }
           handler.next(options);
         },
         onError: (e, handler) async {
-          if (e.requestOptions.extra['skipAuth'] == true) {
+          if (ApiErrorMessages.isNetworkFailure(e)) {
+            return handler.next(e.copyWith(message: ApiErrorMessages.fromDioException(e)));
+          }
+          final req = e.requestOptions;
+          final generation = req.extra['generation'];
+          if (req.extra['skipAuth'] == true || req.extra['retried'] == true ||
+              _shouldSkipRefreshForAuthError(e) ||
+              generation is! int || generation != TokenStorage.generation ||
+              e.response?.statusCode != 401) {
             return handler.next(e);
           }
-          if (e.response?.statusCode == 401 &&
-              !_shouldSkipRefreshForAuthError(e)) {
-            final ok = await _tryRefresh();
-            if (ok) {
-              final req = e.requestOptions;
-              req.extra['_retriedAfterRefresh'] = true;
-              try {
-                final response = await dio.fetch(req);
-                return handler.resolve(response);
-              } on DioException catch (re) {
-                return handler.next(re);
-              } catch (_) {
-                return handler.next(e);
-              }
+          try {
+            final current = await tokens.access;
+            final sent = req.headers['Authorization'];
+            if (generation != TokenStorage.generation || sent == null) {
+              return handler.next(e);
             }
-          }
-          if (ApiErrorMessages.isNetworkFailure(e)) {
-            return handler.next(
-              e.copyWith(message: ApiErrorMessages.fromDioException(e)),
-            );
+            final ok = (current != null && sent != 'Bearer $current') ||
+                await _refreshOnce(generation);
+            if (ok && generation == TokenStorage.generation) {
+              req.extra['retried'] = true;
+              return handler.resolve(await dio.fetch<dynamic>(req));
+            }
+          } on DioException catch (retryError) {
+            return handler.next(retryError);
+          } catch (_) {
+            // Local storage errors are not evidence of an expired session.
           }
           handler.next(e);
         },
@@ -135,9 +161,24 @@ class ApiClient {
     );
   }
 
-  Future<bool> _tryRefresh() async {
+  Future<bool> _refreshOnce(int generation) {
+    final key = (baseUrl, generation);
+    return _refreshes.putIfAbsent(key, () async {
+      try {
+        return await _tryRefresh(generation);
+      } finally {
+        _refreshes.remove(key);
+      }
+    });
+  }
+
+  Future<bool> _tryRefresh(int generation) async {
     final refresh = await tokens.refresh;
-    if (refresh == null) return false;
+    if (generation != TokenStorage.generation) return false;
+    if (refresh == null || refresh.isEmpty) {
+      await SessionEnd.expire(tokens, generation);
+      return false;
+    }
     try {
       final res = await dio.post(
         '/auth/refresh',
@@ -146,14 +187,19 @@ class ApiClient {
       );
       final data = res.data;
       if (data is Map<String, dynamic>) {
-        final access = data['access_token'] as String?;
-        final newRefresh = data['refresh_token'] as String? ?? refresh;
-        if (access == null) return false;
-        await tokens.save(access, newRefresh);
-        return true;
+        final access = data['access_token'];
+        final newRefresh = data['refresh_token'] ?? refresh;
+        if (access is! String || access.isEmpty ||
+            newRefresh is! String || newRefresh.isEmpty) {
+          return false;
+        }
+        return await tokens.rotate(access, newRefresh, generation);
       }
       return false;
-    } catch (_) {
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401) {
+        await SessionEnd.expire(tokens, generation);
+      }
       return false;
     }
   }
