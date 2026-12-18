@@ -5,13 +5,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SystemUseNotice {
   const SystemUseNotice({
-    this.version = 'draft-1',
+    this.version = '1',
     this.storage = const FlutterSecureStorage(),
   });
 
   static const message =
-      '이 앱은 승인된 임상 연구 참여자용입니다. 본인 계정으로 사용해 주세요. '
-      '문의는 연구 담당자에게 연락해 주세요.';
+      'MindRium은 병원에서 의사의 처방을 받은 환자가 사용하는 앱입니다. 본인 계정으로 로그인하고, 다른 사람과 계정을 공유하지 마세요. '
+      '앱 이용에 도움이 필요하면 처방받은 병원에 문의해 주세요.';
   final String version;
   final FlutterSecureStorage storage;
 
@@ -47,7 +47,7 @@ class SystemUseNotice {
         child: AlertDialog(
           title: const Text('시스템 사용 고지'),
           content: const SingleChildScrollView(
-            child: Text('$message\n\n개발용 초안 · 제출 문구 승인 대기'),
+            child: Text(message),
           ),
           actions: [
             TextButton(
